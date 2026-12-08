@@ -1,0 +1,61 @@
+# .NET / C# build & publish outputs
+bin/
+obj/
+artifacts/
+out/
+publish/
+
+# NuGet & MSBuild caches
+*.nupkg
+*.snupkg
+.nuget/
+project.lock.json
+project.fragment.lock.json
+*.csproj.nuget.dgspec.json
+*.csproj.nuget.g.props
+*.csproj.nuget.g.targets
+*.csproj.AssemblyReference.cache
+
+# Visual Studio / JetBrains Rider / VS Code user files
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# C# scripting & local tool caches
+.dotnet/
+.omnisharp/
+.local/
+Library/
+
+# Claude Code local-only settings (keep .claude/skills/ tracked)
+.claude/settings.local.json
+
+# Environment & local secrets
+.env
+.env.*
+!.env.example
+secrets.json
+appsettings.*.local.json
+
+# Logs & temporary files
+*.log
+*.tmp
+*.bak
+*.swp
+*~
+
+# macOS / Windows OS files
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+Desktop.ini
