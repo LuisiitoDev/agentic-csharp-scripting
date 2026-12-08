@@ -1,0 +1,95 @@
+name: Run an agent CLI inside the AWF firewall
+description: >
+  Runs an agent CLI (Claude Code or Codex) inside AWF (the Agentic Workflow Firewall of GitHub), which only lets the
+  listed domains through. The runner is src/agent/run_agent.csx. Experimental: see ADR-0022.
+inputs:
+  agent:
+    description: Agent CLI to run, `claude` or `codex`
+    default: claude
+  oauth-token:
+    description: Claude only. The CLAUDE_CODE_OAUTH_TOKEN secret from `claude setup-token`
+    required: false
+    default: ""
+  codex-api-key:
+    description: Codex only. The CODEX_API_KEY secret
+    required: false
+    default: ""
+  prompt-file:
+    description: Prompt file, relative to the workspace
+    required: true
+  model:
+    description: Model id for the chosen agent. Claude takes one of the three models of ADR-0027, Codex any id it accepts
+    required: true
+  allowed-tools:
+    description: Claude only. Claude Code --allowed-tools value. Leave empty for Codex
+    required: false
+    default: ""
+  disallowed-tools:
+    description: Claude only. Claude Code --disallowed-tools value, default WebFetch,WebSearch. Leave empty for Codex
+    required: false
+    default: ""
+  max-turns:
+    description: Claude only. Maximum number of turns, default 20. Leave empty for Codex
+    required: false
+    default: ""
+  allow-domains:
+    description: Comma-separated domains the agent may reach, default api.anthropic.com (Claude) or api.openai.com (Codex)
+    required: false
+    default: ""
+  output-file:
+    description: Where the final message is written, relative to the workspace
+    default: result.md
+  github-token:
+    description: Optional read-only GitHub token given to the agent as GH_TOKEN (the Reviewer reads CI and alerts)
+    default: ""
+runs:
+  using: composite
+  steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: '22'
+        package-manager-cache: false
+
+    - name: Setup AWF
+      uses: github/gh-aw-firewall@d9272015d8523b4c9cf3b00ce26b507046cbf1a3 # v0.29.11
+      with:
+        version: v0.29.11
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      with:
+        dotnet-version: '10.0.x'
+
+    - name: Install dotnet-script
+      shell: bash
+      run: dotnet tool install dotnet-script --version 2.0.1 --tool-path "$RUNNER_TEMP/dotnet-tools"
+
+    - name: Install agent CLI
+      shell: bash
+      env:
+        AGENT: ${{ inputs.agent }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        script="$(realpath "$ACTION_PATH/../../../src/agent/install/install_agent.csx")"
+        "$RUNNER_TEMP/dotnet-tools/dotnet-script" "$script"
+
+    - name: Run agent inside AWF
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      env:
+        AGENT: ${{ inputs.agent }}
+        CLAUDE_CODE_OAUTH_TOKEN: ${{ inputs.oauth-token }}
+        CODEX_API_KEY: ${{ inputs.codex-api-key }}
+        PROMPT_FILE: ${{ inputs.prompt-file }}
+        ALLOWED_TOOLS: ${{ inputs.allowed-tools }}
+        DISALLOWED_TOOLS: ${{ inputs.disallowed-tools }}
+        ALLOW_DOMAINS: ${{ inputs.allow-domains }}
+        MAX_TURNS: ${{ inputs.max-turns }}
+        MODEL: ${{ inputs.model }}
+        OUTPUT_FILE: ${{ inputs.output-file }}
+        AGENT_GH_TOKEN: ${{ inputs.github-token }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        script="$(realpath "$ACTION_PATH/../../../src/agent/run_agent.csx")"
+        "$RUNNER_TEMP/dotnet-tools/dotnet-script" "$script"
