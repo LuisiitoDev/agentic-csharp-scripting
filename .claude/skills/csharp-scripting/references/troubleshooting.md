@@ -57,17 +57,41 @@ Diagnostic guide for the most common errors across `.csx` scripts, `dotnet-scrip
     #:property PublishAot=false
     ```
 
+### Symptom: `NU1903` ("known high severity vulnerability") lines in the output of `dotnet run`, mixed into JSON or other program output
+- **Cause:** The default `PublishAot=true` makes `dotnet run` restore `Microsoft.DotNet.ILCompiler`, and the restore prints its audit warnings to stdout (verified).
+- **Fix:** Add `#:property PublishAot=false` to apps that you run. Keep the default for apps that you publish.
+
 ---
 
 ## 4. SDK Version & Runtime Mismatches
 
-### Symptom: `dotnet run app.cs` tries to look for a `.csproj` or fails to parse `#:` directives
-- **Cause:** Running an SDK older than `.NET 10` (e.g., `.NET 8` or `.NET 9` SDK, possibly pinned by an ancestor `global.json`).
-- **Fix:** Check `dotnet --version` and `dotnet --info`. Ensure `.NET 10.0.100+` is active (and `.NET SDK 10.0.300+` if using `#:include` or `#:exclude`).
+### Symptom: `dotnet run app.cs` builds a `.csproj` instead of the file, or the program's output is not what the file prints
+- **Cause:** A `.csproj` is in the working directory. Without `--file`, `dotnet run app.cs` runs that project and passes `app.cs` as an argument (verified). This is common when a script runs from a repository root.
+- **Fix:** Use `dotnet run --file app.cs -- <app args>`. Scripts and CI should always pass `--file`.
 
-### Symptom: `#:include` unrecognized in `.NET 10`
-- **Cause:** `#:include` and `#:exclude` were introduced in `.NET 11` and backported to `.NET SDK 10.0.300+`; earlier `10.0.100`–`10.0.2xx` SDKs only support `#:package`, `#:sdk`, `#:property`, and `#:project`.
-- **Fix:** Upgrade to `.NET SDK 10.0.300+` (or `.NET 11`), or convert to a standard `.csproj` with `dotnet project convert`.
+### Symptom: `dotnet build app.cs --file` → `MSB1001: Unknown switch`
+- **Cause:** `--file` is accepted by `run`, `user-secrets`, `package`, and `reference`, but not by `build` (verified).
+- **Fix:** Use `dotnet build app.cs`.
+
+### Symptom: `#:include` unrecognized, or "Unrecognized file extension in the '#:include' directive"
+- **Cause:** One of two things. (1) The SDK is older than `10.0.300`, which is when `#:include` arrived. Earlier SDKs support only `#:package`, `#:sdk`, `#:property`, and `#:project`. (2) Metadata on `#:include`, such as `CopyToOutputDirectory=PreserveNewest`, is rejected by SDK 10.0.401 (verified), even though the Learn page shows it.
+- **Fix:** Upgrade to SDK 10.0.300+. For copied data files, find another approach (see the migration reference, trap 7). Check with `dotnet --version`, and `dotnet --info` for the active SDK.
+
+### Symptom: `CS8802: Only one compilation unit can have top-level statements`
+- **Cause:** An `#:include`d file contains top-level statements (verified). Only the entry file may run code. Included files may hold types, methods, and namespaces.
+- **Fix:** Move the code into a method or class in the included file, and call it from the entry file.
+
+### Symptom: `CS8603` or other `CS86xx` nullable warnings in code that compiled as `.csx`
+- **Cause:** File-based apps enable nullable by default (verified). dotnet-script leaves it off.
+- **Fix:** Add `#:property Nullable=disable`, or fix the annotations. Note that warnings go to stdout, which can corrupt a program's output (see section 3).
+
+### Symptom: `CA2266: File-based program entry point should start with '#!'`
+- **Cause:** An entry file whose first line is a `#:include` has no shebang line (verified). A file whose first line is `#:property` gave no warning, and neither did a file with no directives.
+- **Fix:** Start the file with `#!/usr/bin/env -S dotnet --` (LF line endings, no BOM).
+
+### Symptom: An unhandled exception exits with 134, not 1
+- **Cause:** The .NET runtime aborts on an unhandled exception on Unix (verified on macOS). dotnet-script exits with 1.
+- **Fix:** If a caller tests for exit code 1, catch exceptions at the entry point and return 1 yourself.
 
 ### Symptom: Stale cache in `dotnet-script` or file-based apps
 - **Fix:**

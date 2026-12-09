@@ -15,7 +15,7 @@ In January 2016, Mark Michaelis published [*Essential .NET — C# Scripting*](ht
 | **Target Runtime** | .NET Framework (Windows / Visual Studio) | Cross-platform .NET 8 / 9 / 10+ (`dotnet-script`, `CSharpScript`, .NET 10 file-based apps) |
 | **NuGet Resolution** | Manual download + `#r "path/to/Pkg.dll"` | `#r "nuget: Pkg, Ver"` (`dotnet-script`) or `#:package Pkg@Ver` (.NET 10 file-based apps) |
 | **Default CLI Experience** | VS Developer Command Prompt (`csi`) | `dotnet run app.cs` (built into .NET 10+ SDK) or `dotnet script app.csx` (`dotnet-script`) |
-| **Native Compilation** | JIT submission only | .NET 10+ file-based apps compile as full C# programs (with Native AOT enabled by default) |
+| **Native Compilation** | JIT submission only | .NET 10+ file-based apps compile as full C# programs (Native AOT is the default for `publish`) |
 
 > **Important:** `csi.exe` and the Visual Studio C# Interactive window remain Windows/.NET Framework heritage tools tied to Visual Studio/MSBuild. For cross-platform automation on modern .NET, use **.NET 10+ file-based apps** (`*.cs`) or **`dotnet-script`** (`*.csx`).
 
@@ -67,7 +67,7 @@ Note from the 2016 article: `#load` brings declarations into the submission, whe
 | :--- | :--- | :--- | :--- | :--- |
 | **Compiler Mode** | Roslyn Script | Roslyn Script | Roslyn Script | Standard Roslyn Program (`Program` top-level statements) |
 | **File Extension** | `.csx` | `.csx` | `.csx` or string | `.cs` |
-| **Directives** | `#r`, `#load` | `#r`, `#r "nuget:..."`, `#r "sdk:..."`, `#load` | `#r`, `#load` (if resolvers configured) | `#:package`, `#:sdk`, `#:property`, `#:project`, `#:include` (10.0.300+), `#:exclude` |
+| **Directives** | `#r`, `#load` | `#r`, `#r "nuget:..."`, `#r "sdk:..."`, `#load` | `#r`, `#load` (if resolvers configured) | `#:package`, `#:sdk`, `#:property`, `#:project`, `#:include` (10.0.300+), `#:ref` (.NET 11+) |
 | **Namespaces** | No top-level `namespace` | No top-level `namespace` | No top-level `namespace` | Full `namespace` support |
 | **CLI Arguments** | `Args` (`IList<string>`) | `Args` (`IList<string>`) | Host-provided via `globals` | `args` (`string[]`) |
 | **Debugger / IDE** | VS Interactive | VS Code OmniSharp / `.csx` | Host debugger | Full .NET SDK (`dotnet`, VS, VS Code C# Dev Kit) |
