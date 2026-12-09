@@ -42,14 +42,16 @@ Two things outside this folder must match:
 
 ## Layers (dependencies point inward)
 
-Files group related types together: a port sits with the records it returns, an enum with the table that uses it, and each folder holds the types of one concern. A file may hold several types when they belong together, such as an interface with its records or a set of exceptions. Each layer folder is grouped by concern. The grouping is only a folder name: everything compiles into one global namespace.
+Each file declares one type, named after it: an interface, a record, an enum, an exception and a class each get their own file.
+Folders group the files by concern, and the grouping is only a folder name: everything compiles into one global namespace.
 
 | Folder | Contents | Depends on |
 | :--- | :--- | :--- |
-| `domain/` | Pure rules, no IO. `json/` (`Json`, `JObject`, `JNumber`), `contracts/` (`Contract` with `ContractError`, `Contracts`, `ResultBlock` with `Fence`, `AgentYaml`), `safety/` (`Guard`, `ChangeValidation`), `routing/` (`ModelRouter` with the routing facts and tier strategies), `policy/` (`AgentPolicy` with `Capability` and the role table), `roles/` (`Roles`, the role names), `prompts/` (`PromptBuilder`), `text/` (`PyCompat`), `errors/` (`Errors.cs`, the failure types). | nothing |
-| `application/ports/` | The ports the use cases need, each file with the records it returns: `IChangeHost` (with `Comment`, `Snapshot`, `ProposalHead`), `IRepository`, `IWorkspace`, `IAgentRuntime` (with `RuntimeSettings`), `IModelCatalog`. Each is named by what it does (`DefaultBranch`, `PostComment`, `ComparePatch`, ...). | domain |
-| `application/usecases/` | The use cases: `FetchRequest`, `CollectChanges`, `Deliver`, and the `*UseCase` classes for configure, choose-model, build-prompt and validate-changes. Use cases never see a command, a flag, or a field of a host's JSON. | domain, ports |
-| `infrastructure/process/` | `ProcessRunner.cs`: the `IProcessRunner` port, its `ProcessResult`, and the implementation. Runs commands without a shell. | domain |
+| `domain/` | Pure rules, no IO. `json/` (`Json`, `JObject`, `JNumber`), `contracts/` (`Contract`, `ContractError`, `Contracts`, `ResultBlock`, `Fence`, `AgentYaml`), `safety/` (`Guard`, `ChangeValidation`), `routing/` (`ModelRouter`, `RoutingFacts`), `policy/` (`AgentPolicy`, `Capability`), `roles/` (`Roles`), `prompts/` (`PromptBuilder`), `text/` (`PyCompat`), `errors/` (one file per failure type). | nothing |
+| `application/ports/` | The ports the use cases need, and the records they return, one per file: `IChangeHost` (with `Comment`, `Snapshot`, `ProposalHead`), `IRepository`, `IWorkspace`, `IAgentRuntime` (with `RuntimeSettings`), `IModelCatalog`. Each is named by what it does (`DefaultBranch`, `PostComment`, `ComparePatch`, ...). | domain |
+| `application/` (shared) | `EnvVars`: the `Required` and `Optional` reads of the environment. `InputRules`: the shapes of a repository name and a number. | domain |
+| `application/usecases/` | The use cases: `FetchRequest`, `CollectChanges`, `Deliver`, and the `*UseCase` classes for configure, choose-model, build-prompt and validate-changes. Use cases never see a command, a flag, or a field of a host's JSON. | domain, ports, `application/` (shared) |
+| `infrastructure/process/` | `IProcessRunner`, `ProcessResult` and `ProcessRunner`, one file each. Runs commands without a shell. | domain |
 | `infrastructure/git/` | `GitCliRepository` (implements `IRepository`): git's commands, `a/`/`b/` naming and NUL-separated output. | application, `process/` |
 | `infrastructure/github/` | `GitHubCliHost` (implements `IChangeHost`): the GitHub commands, field lists and JSON shape. | application, `process/` |
 | `infrastructure/claude/` | `ClaudeAgentRuntime` (implements `IAgentRuntime`) and `ClaudeModelCatalog` (implements `IModelCatalog`). The only files that name Claude tools, hosts or models. | application |

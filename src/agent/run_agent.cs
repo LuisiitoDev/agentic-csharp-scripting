@@ -42,6 +42,23 @@ int Fail(string message)
     return 1;
 }
 
+// Stand-in for Python's shutil.which.
+string Which(string name)
+{
+    var dirs = (Environment.GetEnvironmentVariable("PATH") ?? "")
+        .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries);
+    foreach (var dir in dirs)
+    {
+        var candidate = Path.Combine(dir, name);
+        if (!File.Exists(candidate)) continue;
+        if (OperatingSystem.IsWindows() || (File.GetUnixFileMode(candidate) & UnixFileMode.UserExecute) != 0)
+        {
+            return candidate;
+        }
+    }
+    return null;
+}
+
 // Mirrors Python's shlex.quote: safe words pass through, everything else is single-quoted.
 string ShellQuote(string value)
 {
@@ -76,23 +93,6 @@ void WritePrivateFile(string path, string text, UnixFileMode mode)
         File.SetUnixFileMode(path, mode);
     }
     File.WriteAllText(path, text);
-}
-
-// Stand-in for Python's shutil.which.
-string Which(string name)
-{
-    var dirs = (Environment.GetEnvironmentVariable("PATH") ?? "")
-        .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries);
-    foreach (var dir in dirs)
-    {
-        var candidate = Path.Combine(dir, name);
-        if (!File.Exists(candidate)) continue;
-        if (OperatingSystem.IsWindows() || (File.GetUnixFileMode(candidate) & UnixFileMode.UserExecute) != 0)
-        {
-            return candidate;
-        }
-    }
-    return null;
 }
 
 // Counts only: how many connections the firewall allowed and denied. No host name or address is printed, so the

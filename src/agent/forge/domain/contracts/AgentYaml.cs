@@ -18,7 +18,6 @@ static class AgentYaml
         {
             if (line.StartsWith("```yaml", StringComparison.Ordinal))
             {
-                if (inside) continue;
                 inside = true;
                 continue;
             }
@@ -30,19 +29,6 @@ static class AgentYaml
             if (inside) output.Add(line);
         }
         return output;
-    }
-
-    // A flat `key: value  # comment` scalar. Empty when absent.
-    public static string YamlField(List<string> lines, string key)
-    {
-        foreach (var line in lines)
-        {
-            if (!line.StartsWith(key + ":", StringComparison.Ordinal)) continue;
-            var value = Regex.Replace(line, "^" + Escape(key) + @":" + PyCompat.Space + "*", "");
-            value = Regex.Replace(value, PyCompat.Space + "+#.*$", "");
-            return Regex.Replace(value, "^\"|\"$", "");
-        }
-        return "";
     }
 
     // `parent:` then an indented `key: value` scalar.

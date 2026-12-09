@@ -205,25 +205,22 @@ static class Json
         return new JNumber { IsInteger = false, Real = double.Parse(raw, NumberStyles.Float, CultureInfo.InvariantCulture), Raw = raw };
     }
 
-    // json.dumps(value, separators, ensure_ascii). The defaults are Python's: ", " and ": ", non-ASCII escaped.
-    public static string Dumps(object value, string itemSeparator = ", ", string keySeparator = ": ", bool ensureAscii = true)
+    // json.dumps(value, separators, ensure_ascii=True). The defaults are Python's: ", " and ": ", non-ASCII escaped.
+    public static string Dumps(object value, string itemSeparator = ", ", string keySeparator = ": ")
     {
         var sb = new StringBuilder();
-        Write(sb, value, itemSeparator, keySeparator, ensureAscii);
+        Write(sb, value, itemSeparator, keySeparator);
         return sb.ToString();
     }
 
-    static void Write(StringBuilder sb, object value, string itemSep, string keySep, bool ensureAscii)
+    static void Write(StringBuilder sb, object value, string itemSep, string keySep)
     {
         switch (value)
         {
             case null: sb.Append("null"); break;
             case bool b: sb.Append(b ? "true" : "false"); break;
-            case string s: WriteString(sb, s, ensureAscii); break;
+            case string s: WriteString(sb, s); break;
             case JNumber n: sb.Append(n.IsInteger ? n.Integer.ToString(CultureInfo.InvariantCulture) : PyFloat(n.Real)); break;
-            case BigInteger big: sb.Append(big.ToString(CultureInfo.InvariantCulture)); break;
-            case int i: sb.Append(i.ToString(CultureInfo.InvariantCulture)); break;
-            case long l: sb.Append(l.ToString(CultureInfo.InvariantCulture)); break;
             case JObject obj:
                 sb.Append('{');
                 bool first = true;
@@ -231,9 +228,9 @@ static class Json
                 {
                     if (!first) sb.Append(itemSep);
                     first = false;
-                    WriteString(sb, pair.Key, ensureAscii);
+                    WriteString(sb, pair.Key);
                     sb.Append(keySep);
-                    Write(sb, pair.Value, itemSep, keySep, ensureAscii);
+                    Write(sb, pair.Value, itemSep, keySep);
                 }
                 sb.Append('}');
                 break;
@@ -244,7 +241,7 @@ static class Json
                 {
                     if (!firstItem) sb.Append(itemSep);
                     firstItem = false;
-                    Write(sb, item, itemSep, keySep, ensureAscii);
+                    Write(sb, item, itemSep, keySep);
                 }
                 sb.Append(']');
                 break;
@@ -260,7 +257,7 @@ static class Json
         return text.IndexOfAny(['.', 'E', 'N', 'I']) >= 0 ? text : text + ".0";
     }
 
-    static void WriteString(StringBuilder sb, string s, bool ensureAscii)
+    static void WriteString(StringBuilder sb, string s)
     {
         sb.Append('"');
         foreach (char c in s)
@@ -275,7 +272,7 @@ static class Json
                 case '\b': sb.Append("\\b"); break;
                 case '\f': sb.Append("\\f"); break;
                 default:
-                    if (c < 0x20 || (ensureAscii && c > 0x7e)) sb.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
+                    if (c < 0x20 || c > 0x7e) sb.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
                     else sb.Append(c);
                     break;
             }

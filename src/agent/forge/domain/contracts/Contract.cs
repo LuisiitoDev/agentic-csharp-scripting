@@ -1,8 +1,6 @@
 using System.Numerics;
 using System.Text.RegularExpressions;
 
-record ContractError(string Location, string Code, string Message);
-
 sealed class Contract
 {
     static readonly HashSet<string> Annotations = new HashSet<string>(StringComparer.Ordinal)

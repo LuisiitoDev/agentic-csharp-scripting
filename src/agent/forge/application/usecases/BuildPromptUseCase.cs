@@ -13,9 +13,9 @@ static class BuildPromptUseCase
         try
         {
             var root = env.TryGetValue("ENGINE_DIR", out var engineDir) ? engineDir : "engine";
-            string issue = Required(env, "ISSUE"), target = Required(env, "TARGET"), thread = Required(env, "THREAD");
-            var pr = Optional(env, "PR");
-            var reference = Optional(env, "REF");
+            string issue = EnvVars.Required(env, "ISSUE"), target = EnvVars.Required(env, "TARGET"), thread = EnvVars.Required(env, "THREAD");
+            var pr = EnvVars.Optional(env, "PR");
+            var reference = EnvVars.Optional(env, "REF");
             var context = workspace.ReadText($"{root}/.github/forge/runtime/context.md");
             var spec = workspace.ReadText($"{root}/.github/forge/agents/{agent}.md");
             workspace.WriteOut(PromptBuilder.Build(agent, context, spec, issue, target, thread, pr, reference));
@@ -27,10 +27,4 @@ static class BuildPromptUseCase
             return 1;
         }
     }
-
-    static string Required(IDictionary<string, string> env, string name) =>
-        env.TryGetValue(name, out var value) ? value : throw new MissingVariable(name);
-
-    static string Optional(IDictionary<string, string> env, string name) =>
-        env.TryGetValue(name, out var value) ? value ?? "" : "";
 }

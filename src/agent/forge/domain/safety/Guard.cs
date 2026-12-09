@@ -60,10 +60,13 @@ static class Guard
         new Regex(@"\.(sh|bash|ps1|bat|cmd)$"),
     };
 
+    // Removes the HTML comments (the hidden text of a person's comment or of an agent's result).
+    public static string StripHtmlComments(string text) => HtmlComment.Replace(text, "");
+
     public static string CleanUntrusted(string text)
     {
         if (text is null) return null;
-        return Invisible.Replace(HtmlComment.Replace(text, ""), "");
+        return Invisible.Replace(StripHtmlComments(text), "");
     }
 
     // clean_untrusted on every string of a JSON value. Keys are kept as they are, as the Python dict comprehension does.

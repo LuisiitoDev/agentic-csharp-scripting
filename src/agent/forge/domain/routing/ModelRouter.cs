@@ -1,41 +1,13 @@
-using System.Collections.Frozen;
-
-// The engine's facts about one routing decision. Nothing here comes from the request author's text.
-sealed record RoutingFacts(long ApplicationTasks, bool Sensitive, bool Replan);
-
-// How a role picks its tier from the facts.
-interface ITierStrategy
-{
-    string TierFor(RoutingFacts facts);
-}
-
-// The base tier, moved up to `Escalated` when the condition holds.
-sealed record EscalateWhen(string Base, string Escalated, Func<RoutingFacts, bool> Condition) : ITierStrategy
-{
-    public string TierFor(RoutingFacts facts) => Condition(facts) ? Escalated : Base;
-}
-
 static class ModelRouter
 {
     // The tiers, smallest first. A pin (FORGE_MODEL_<ROLE>) must name one of them.
-    public static readonly string[] Tiers = ["small", "medium", "large"];
+    static readonly string[] Tiers = ["small", "medium", "large"];
 
     const string Medium = "medium";
     const string Large = "large";
 
     // A plan with six or more application tasks gets the larger tier (a first estimate).
     const long DeveloperAppTasksForLarge = 6;
-
-    // One strategy per role. A role not listed here is unknown.
-    static readonly FrozenDictionary<string, ITierStrategy> Strategies = new Dictionary<string, ITierStrategy>
-    {
-        [Roles.Planner] = new EscalateWhen(Medium, Large, facts => facts.Replan),
-        [Roles.Developer] = new EscalateWhen(Medium, Large,
-            facts => facts.ApplicationTasks >= DeveloperAppTasksForLarge || facts.Sensitive || facts.Replan),
-        [Roles.Qa] = new EscalateWhen(Medium, Large, facts => facts.Sensitive),
-    }.ToFrozenDictionary();
-
-    public static bool IsTier(string tier) => Tiers.Contains(tier);
 
     // The text after the last Planner result heading, or "" when there is none.
     static string LastPlannerSection(string results)
@@ -78,30 +50,42 @@ static class ModelRouter
         return false;
     }
 
-    // The tier for an agent. Throws ArgumentException with the Python message for an unknown agent or a bad pin.
-    public static string Choose(string agent, string results, string pr, IDictionary<string, string> env)
+    // The tier for an agent. `pinned` is the value of FORGE_MODEL_<ROLE> ("" when unset), `pr` the pull request number
+    // ("" when there is none) and `sensitivePaths` the value of FORGE_SENSITIVE_PATHS. Throws ArgumentException with the
+    // Python message for an unknown agent or a bad pin.
+    public static string Choose(string agent, string pinned, string results, string pr, string sensitivePaths)
     {
-        if (!Strategies.TryGetValue(agent, out var strategy))
+        if (!Roles.All.Contains(agent))
             throw new ArgumentException($"unknown agent {PyCompat.Repr(agent)}");
 
         var pinKey = $"FORGE_MODEL_{agent.ToUpperInvariant()}";
-        var pinned = PyCompat.Strip(Get(env, pinKey));
-        if (pinned.Length > 0)
+        var pin = PyCompat.Strip(pinned);
+        if (pin.Length > 0)
         {
-            if (!IsTier(pinned))
+            if (!Tiers.Contains(pin))
                 throw new ArgumentException($"{pinKey} must be one of {string.Join(", ", Tiers)}");
-            return pinned;
+            return pin;
         }
 
         var (app, paths) = PlanFacts(results);
         var facts = new RoutingFacts(
             ApplicationTasks: app,
             // Unreadable paths count as sensitive: the larger tier is the safe side.
-            Sensitive: paths is null || TouchesSensitive(paths, Get(env, "FORGE_SENSITIVE_PATHS")),
+            Sensitive: paths is null || TouchesSensitive(paths, sensitivePaths),
             Replan: !string.IsNullOrEmpty(pr) && results.Contains($"{Roles.ResultHeading(Roles.Qa)} changes-requested", StringComparison.Ordinal));
-        return strategy.TierFor(facts);
+        return TierFor(agent, facts);
     }
 
-    static string Get(IDictionary<string, string> env, string key) =>
-        env.TryGetValue(key, out var value) ? value ?? "" : "";
+    // Planner moves up when replanning. Developer moves up for a large plan, sensitive paths or a replan. QA moves up for
+    // sensitive paths. The agent is known to be one of the roles here.
+    static string TierFor(string agent, RoutingFacts facts)
+    {
+        bool larger = agent switch
+        {
+            Roles.Planner => facts.Replan,
+            Roles.Developer => facts.ApplicationTasks >= DeveloperAppTasksForLarge || facts.Sensitive || facts.Replan,
+            _ => facts.Sensitive,
+        };
+        return larger ? Large : Medium;
+    }
 }

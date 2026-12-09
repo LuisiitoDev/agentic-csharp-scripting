@@ -13,11 +13,6 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
     const string EngineEmail = "forge-agent@users.noreply.github.com"; // the identity publish() commits as
     const string PlanningBranchPrefix = "forge/issue-";
 
-    static readonly string[] Writers = { Roles.Planner, Roles.Developer };
-
-    static readonly Regex Repository = new(@"\A[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\z", RegexOptions.CultureInvariant);
-    static readonly Regex Digits = new(@"\A[0-9]+\z", RegexOptions.CultureInvariant);
-    static readonly Regex HtmlComment = new("<!--.*?-->", RegexOptions.Singleline | RegexOptions.CultureInvariant);
     static readonly Regex PlanCommitLine = new("^Plan commit: ([0-9a-f]{40})$", RegexOptions.CultureInvariant);
     static readonly Regex PlanCommitHeader = new(
         "^" + PyCompat.Space + "*plan" + PyCompat.Space + "+commit" + PyCompat.Space + "*:",
@@ -25,26 +20,20 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
     static readonly Regex YamlStatus = new("^status:" + PyCompat.Space + "*(.*)$", RegexOptions.CultureInvariant);
     static readonly Regex TrailingComment = new(PyCompat.Space + "+#.*$", RegexOptions.CultureInvariant);
 
-    static string Required(IDictionary<string, string> env, string name) =>
-        env.TryGetValue(name, out var value) ? value : throw new MissingVariable(name);
-
-    static string Optional(IDictionary<string, string> env, string name) =>
-        env.TryGetValue(name, out var value) ? value ?? "" : "";
-
     void Log(string message) => workspace.WriteError($"[deliver] {message}\n");
 
     public void Execute(IDictionary<string, string> env)
     {
-        string agent = Required(env, "AGENT"), target = Required(env, "TARGET");
-        string issue = Required(env, "ISSUE"), thread = Required(env, "THREAD");
-        string pr = Optional(env, "PR"), reference = Optional(env, "REF");
+        string agent = EnvVars.Required(env, "AGENT"), target = EnvVars.Required(env, "TARGET");
+        string issue = EnvVars.Required(env, "ISSUE"), thread = EnvVars.Required(env, "THREAD");
+        string pr = EnvVars.Optional(env, "PR"), reference = EnvVars.Optional(env, "REF");
         string art = env.TryGetValue("ART", out var artValue) ? artValue : "artifacts";
-        string bot = Optional(env, "FORGE_BOT_LOGIN");
-        string ghToken = Optional(env, "GH_TOKEN");
+        string bot = EnvVars.Optional(env, "FORGE_BOT_LOGIN");
+        string ghToken = EnvVars.Optional(env, "GH_TOKEN");
 
         if (!Roles.Headings.ContainsKey(agent)) throw new Refused("unknown agent");
-        bool inputsOk = Repository.IsMatch(target) && Digits.IsMatch(issue) && Digits.IsMatch(thread);
-        if (!inputsOk || (pr.Length > 0 && !Digits.IsMatch(pr))) throw new Refused("bad inputs");
+        bool inputsOk = InputRules.IsRepository(target) && InputRules.IsNumber(issue) && InputRules.IsNumber(thread);
+        if (!inputsOk || (pr.Length > 0 && !InputRules.IsNumber(pr))) throw new Refused("bad inputs");
 
         string title = Roles.Headings[agent];
         string resultPath = $"{art}/result.md";
@@ -56,22 +45,16 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
         }
         if (Encoding.UTF8.GetByteCount(result) > MaxResultBytes) throw new Refused("The result is too long");
         // HTML comments are removed when published.
-        result = HtmlComment.Replace(result, "");
+        result = Guard.StripHtmlComments(result);
 
         List<string> literals = [ghToken];
         var leaked = Guard.FindSecrets(result, literals);
-        bool patchAllowed;
-        if (leaked.Count > 0)
-        {
-            // Nothing the agent produced is published, not even its text: the result itself carries the credential.
-            Log("the result contains a credential: not published");
-            result = RejectedResult(title, agent, leaked.Select(k => $"the result contained what looks like {k}"));
-            patchAllowed = false;
-        }
-        else
-        {
-            patchAllowed = true;
-        }
+        // Nothing the agent produced is published, not even its text, when the result carries a credential.
+        if (leaked.Count > 0) Log("the result contains a credential: not published");
+        result = leaked.Count > 0
+            ? RejectedResult(title, agent, leaked.Select(k => $"the result contained what looks like {k}"))
+            : result;
+        bool patchAllowed = leaked.Count == 0;
 
         if (leaked.Count == 0 && HasPlanCommitLine(result))
         {
@@ -86,7 +69,7 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
             // The JSON protocol (ADR-0047): the block is validated and the comment rebuilt by the engine.
             try
             {
-                result = ResultBlock.CanonicalComment(result, agent, Guard.NeutralizeResult, agentResult);
+                result = ResultBlock.CanonicalComment(result, agent, agentResult);
             }
             catch (ResultRejected rejected)
             {
@@ -105,7 +88,8 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
 
         string patch = $"{art}/changes.patch";
         bool hasPatch = workspace.FileExists(patch) && workspace.FileSize(patch) > 0;
-        if (Array.IndexOf(Writers, agent) >= 0 && hasPatch && status != "blocked" && patchAllowed)
+        bool writer = agent is Roles.Planner or Roles.Developer;
+        if (writer && hasPatch && status != "blocked" && patchAllowed)
         {
             var defaultBranch = host.DefaultBranch(target);
             var allowed = agent == Roles.Developer ? PlanPaths(target, issue, pr, bot) : "";

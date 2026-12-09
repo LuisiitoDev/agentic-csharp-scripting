@@ -17,7 +17,7 @@ static class ValidateChangesUseCase
 
         // sys.stdin does not translate newlines in Python (only file reads opened in text mode do), so a "\r" is kept.
         var paths = workspace.ReadStandardInput().Split('\n');
-        var allowed = env.TryGetValue("ALLOWED", out var value) ? value ?? "" : "";
+        var allowed = EnvVars.Optional(env, "ALLOWED");
         var reasons = ChangeValidation.Validate(agent, issue, paths, allowed, patchBytes);
         foreach (var reason in reasons)
         {
