@@ -2,13 +2,6 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
-sealed class Fence
-{
-    public string Info;
-    public List<string> Content;
-    public int After;
-}
-
 static class ResultBlock
 {
     static readonly Regex Heading = new(
@@ -146,7 +139,7 @@ static class ResultBlock
 
     // The comment to post for a result with a json fence. Throws ResultRejected with the reasons otherwise.
     // `result` starts with the heading; `agent` is the dispatched role (lower case).
-    public static string CanonicalComment(string result, string agent, Func<string, string> neutralize, Contract resultContract)
+    public static string CanonicalComment(string result, string agent, Contract resultContract)
     {
         var lines = result.Split('\n').ToList();
         var heading = Heading.Match(lines[0]);
@@ -214,7 +207,7 @@ static class ResultBlock
         [
             lines[0], "", "```yaml", Yaml(block), "```", "", "```json", canonical, "```",
         ];
-        var neutralBody = neutralize(body);
+        var neutralBody = Guard.NeutralizeResult(body);
         return string.Join("\n", parts) + (neutralBody.Length > 0 ? "\n\n" + neutralBody : "") + "\n";
     }
 }

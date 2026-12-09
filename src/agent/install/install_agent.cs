@@ -10,8 +10,8 @@
 //   AGENT   which agent to install: `claude` (default) or `codex`
 //
 // Layout (dependencies point inward; this file is the composition root):
-//   core/        AgentInstaller (abstract strategy): the contract. No agent-specific code.
-//   installers/  one subclass of AgentInstaller per agent, InstallerRegistry: the only place they are listed.
+//   core/        AgentInstaller: what one agent's install is. No agent-specific code.
+//   installers/  InstallerRegistry: the only place the agents are listed.
 //   install_agent.cs: the runner. It resolves an installer by AGENT and runs its command.
 
 using System.Diagnostics;

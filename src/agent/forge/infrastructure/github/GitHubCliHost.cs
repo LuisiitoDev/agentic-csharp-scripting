@@ -62,8 +62,9 @@ sealed class GitHubCliHost(IProcessRunner processes) : IChangeHost
         return title.Replace("\r", "").Replace("\n", "");
     }
 
-    public void CreateDraftChangeProposal(string repository, string baseBranch, string branch, string title, string body) =>
-        Run("pr", "create", "--repo", repository, "--draft", "--base", baseBranch, "--head", branch, "--title", title, "--body", body);
+    public void CreateDraftChangeProposal(string repository, DraftChangeProposal proposal) =>
+        Run("pr", "create", "--repo", repository, "--draft", "--base", proposal.BaseBranch, "--head", proposal.Branch,
+            "--title", proposal.Title, "--body", proposal.Body);
 
     public void PostComment(string repository, string number, string bodyFile) =>
         Run("issue", "comment", number, "--repo", repository, "--body-file", bodyFile);

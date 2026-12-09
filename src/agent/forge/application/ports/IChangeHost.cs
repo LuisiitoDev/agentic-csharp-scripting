@@ -21,18 +21,8 @@ interface IChangeHost
     // The title of an issue, without line breaks.
     string IssueTitle(string repository, string number);
 
-    void CreateDraftChangeProposal(string repository, string baseBranch, string branch, string title, string body);
+    void CreateDraftChangeProposal(string repository, DraftChangeProposal proposal);
 
     // A comment on the issue or change proposal `number`, with the text of the file `bodyFile`.
     void PostComment(string repository, string number, string bodyFile);
 }
-
-// A comment on an issue or a change proposal.
-sealed record Comment(string AuthorLogin, string Body, string CreatedAt, JObject Raw);
-
-// An issue or a change proposal as the request files store it: its document, and its comments.
-sealed record Snapshot(JObject Document, IReadOnlyList<Comment> Comments);
-
-// The branch a change proposal asks to merge, its title, whether it is open, and whether it comes from this repository
-// (a proposal from another repository does not).
-sealed record ProposalHead(string Branch, string Title, bool IsOpen, bool IsFromThisRepository);

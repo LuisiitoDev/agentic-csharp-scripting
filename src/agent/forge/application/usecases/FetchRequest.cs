@@ -9,21 +9,19 @@ using System.Text.RegularExpressions;
 sealed class FetchRequest(IChangeHost host, IWorkspace workspace)
 {
     static readonly Regex ResultHeading = new($"^## ({Roles.HeadingAlternation}) result: ", RegexOptions.CultureInvariant);
-    static readonly Regex Repository = new(@"\A[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\z", RegexOptions.CultureInvariant);
-    static readonly Regex Digits = new(@"\A[0-9]+\z", RegexOptions.CultureInvariant);
 
     // Returns the process exit code. Failures that the Python script reported with exit 1 come back as 1.
     public int Execute(string outDirectory, IDictionary<string, string> env)
     {
-        string repository = Required(env, "TARGET"), issue = Required(env, "ISSUE");
-        string pr = Optional(env, "PR");
-        string bot = Required(env, "FORGE_BOT_LOGIN");
-        if (!Repository.IsMatch(repository) || !Digits.IsMatch(issue))
+        string repository = EnvVars.Required(env, "TARGET"), issue = EnvVars.Required(env, "ISSUE");
+        string pr = EnvVars.Optional(env, "PR");
+        string bot = EnvVars.Required(env, "FORGE_BOT_LOGIN");
+        if (!InputRules.IsRepository(repository) || !InputRules.IsNumber(issue))
         {
             workspace.WriteError("bad TARGET or ISSUE\n");
             return 1;
         }
-        if (pr.Length > 0 && !Digits.IsMatch(pr))
+        if (pr.Length > 0 && !InputRules.IsNumber(pr))
         {
             workspace.WriteError("bad PR\n");
             return 1;
@@ -69,10 +67,4 @@ sealed class FetchRequest(IChangeHost host, IWorkspace workspace)
         Guard.CleanUntrusted(comment.Body),
         Guard.CleanUntrusted(comment.CreatedAt),
         (JObject)Guard.CleanTree(comment.Raw));
-
-    static string Required(IDictionary<string, string> env, string name) =>
-        env.TryGetValue(name, out var value) ? value : throw new MissingVariable(name);
-
-    static string Optional(IDictionary<string, string> env, string name) =>
-        env.TryGetValue(name, out var value) ? value ?? "" : "";
 }

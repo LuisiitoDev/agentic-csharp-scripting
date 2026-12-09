@@ -1,19 +1,5 @@
 using System.Collections.Frozen;
 
-// What an agent may do. A role is granted some of these; anything it is not granted is refused.
-enum Capability
-{
-    ReadFiles,
-    EditFiles,
-    RunCommands,
-    ReachModelProvider,
-    ReachChangeHost,
-    ReachPackageRegistries,
-    GeneralNetworkCalls,
-    WebAccess,
-    ReadProcessEnvironment,
-}
-
 // The policy of one role: its turn limit, whether it changes files, and the capabilities it is granted.
 sealed record AgentPolicy(int Turns, bool ChangesFiles, FrozenSet<Capability> Grants)
 {
