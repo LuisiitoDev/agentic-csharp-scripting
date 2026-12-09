@@ -28,9 +28,10 @@ static class ChangeValidation
             .Where(line => line.StartsWith("+", StringComparison.Ordinal) && !line.StartsWith("+++", StringComparison.Ordinal))
             .Select(line => line.Substring(1)));
 
-    public static List<string> Validate(string agent, string issue, IEnumerable<string> paths, string allowed = "",
-        byte[] patchBytes = null, IEnumerable<string> literals = null)
+    // `patchBytes` is the patch (empty when null); `literals` are the exact secret values the engine holds (null for none).
+    public static List<string> Validate(ProposedChange change, byte[] patchBytes, IEnumerable<string> literals = null)
     {
+        var (agent, issue, paths, allowed) = change;
         patchBytes ??= [];
         if (!Regex.IsMatch(issue ?? "", @"\A[0-9]+\z")) return ["bad issue"];
 

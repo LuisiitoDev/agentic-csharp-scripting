@@ -18,7 +18,8 @@ static class BuildPromptUseCase
             var reference = EnvVars.Optional(env, "REF");
             var context = workspace.ReadText($"{root}/.github/forge/runtime/context.md");
             var spec = workspace.ReadText($"{root}/.github/forge/agents/{agent}.md");
-            workspace.WriteOut(PromptBuilder.Build(agent, context, spec, issue, target, thread, pr, reference));
+            var request = new PromptRequest(new IssueRef(target, issue), thread, new PlanRef(pr, reference));
+            workspace.WriteOut(PromptBuilder.Build(agent, context, spec, request));
             return 0;
         }
         catch (MissingVariable e)

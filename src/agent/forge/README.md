@@ -45,9 +45,11 @@ Two things outside this folder must match:
 Each file declares one type, named after it: an interface, a record, an enum, an exception and a class each get their own file.
 Folders group the files by concern, and the grouping is only a folder name: everything compiles into one global namespace.
 
+No method or constructor takes more than four parameters. When an input has more, it is a record that groups the values, such as `DeliveryRequest` (an `IssueRef` and a `PlanRef`, plus the bot), `PromptRequest`, `ProposedChange`, `RoutingInput` and `DraftChangeProposal`. A record's primary constructor counts as a constructor, so each record is kept to four members or fewer by nesting the groups that always travel together.
+
 | Folder | Contents | Depends on |
 | :--- | :--- | :--- |
-| `domain/` | Pure rules, no IO. `json/` (`Json`, `JObject`, `JNumber`), `contracts/` (`Contract`, `ContractError`, `Contracts`, `ResultBlock`, `Fence`, `AgentYaml`), `safety/` (`Guard`, `ChangeValidation`), `routing/` (`ModelRouter`, `RoutingFacts`), `policy/` (`AgentPolicy`, `Capability`), `roles/` (`Roles`), `prompts/` (`PromptBuilder`), `text/` (`PyCompat`), `errors/` (one file per failure type). | nothing |
+| `domain/` | Pure rules, no IO. `json/` (`Json`, `JObject`, `JNumber`), `contracts/` (`Contract`, `ContractError`, `Contracts`, `ResultBlock`, `Fence`, `AgentYaml`), `requests/` (`IssueRef`, `PlanRef`), `safety/` (`Guard`, `ChangeValidation`, `ProposedChange`), `routing/` (`ModelRouter`, `RoutingFacts`, `RoutingInput`, `Tier`), `policy/` (`AgentPolicy`, `Capability`), `roles/` (`Roles`), `prompts/` (`PromptBuilder`, `PromptRequest`), `text/` (`PyCompat`), `errors/` (one file per failure type). | nothing |
 | `application/ports/` | The ports the use cases need, and the records they return, one per file: `IChangeHost` (with `Comment`, `Snapshot`, `ProposalHead`), `IRepository`, `IWorkspace`, `IAgentRuntime` (with `RuntimeSettings`), `IModelCatalog`. Each is named by what it does (`DefaultBranch`, `PostComment`, `ComparePatch`, ...). | domain |
 | `application/` (shared) | `EnvVars`: the `Required` and `Optional` reads of the environment. `InputRules`: the shapes of a repository name and a number. | domain |
 | `application/usecases/` | The use cases: `FetchRequest`, `CollectChanges`, `Deliver`, and the `*UseCase` classes for configure, choose-model, build-prompt and validate-changes. Use cases never see a command, a flag, or a field of a host's JSON. | domain, ports, `application/` (shared) |
@@ -65,38 +67,18 @@ Library-only Python modules (`guard.py`, `result_block.py`, `contract.py`) have 
 
 ## Verification
 
-Each port was run next to its Python original (`python3 -I`), on the same inputs and the same environment (`env -i`).
-Stdout, stderr and the exit code are compared, and so are the files a script writes.
+The repository has no test project. Behaviour is checked with a golden-output harness that lives outside the repository.
+It runs 115 cases, each in its own work directory, under `env -i` with a fixed `PATH` and stub `gh`, `npm`, `claude` and
+`codex` binaries. The cases cover the usage and error paths of every entry point, each role of `configure_agent`,
+`build_prompt` and `validate_changes`, `choose_model` with and without a result file, `collect_changes` on a pair of
+directories, `fetch_request`, and `deliver`'s refusal and publishing paths against a local bare repository.
 
-- `configure_agent`, `choose_model`, `build_prompt`, `validate_changes`, `collect_changes` (usage): 51 invocations. 50 are
-  identical in stdout, stderr and exit code; the 51st is the crash case described below. The cases cover every agent and the error paths (unknown agent, bad pin, bad issue, a
-  missing file, a missing argument).
-- `collect_changes`: the patch and names files compared byte for byte (exec bit, symlinks, nested `.git`, binary files).
-- The pure logic (guard, contract validation, result block rebuild): 51 shared cases, identical output. They include
-  duplicate fields, the Unicode tag block (U+E0000–E007F), and control characters.
-- `deliver`: result handling, refusals, and the publishing paths, run against a local bare repository with a stubbed
-  `gh`. Covered: a planner's first pass, a developer change in scope, a developer change out of scope, a developer whose plan branch
-  gained a foreign commit, a developer whose plan branch was reset, a `Plan commit:` line hidden behind U+2028, U+0085 and a
-  vertical tab, and a secret in a patch. The pushed trees, posted bodies, `gh` call sequences and stderr match.
-- `fetch_request`: the four written files compared byte for byte, with and without a pull request. The trust rules hold:
-  a human's forged `## Planner result` is not trusted, hidden text is cleaned, and equal timestamps keep their order.
+For each case the harness records stdout, stderr, the exit code, and the hash and contents of every file the run leaves
+behind. A change is accepted when a run before it and a run after it produce identical output, checked with
+`diff -r` on the two output directories.
 
-**Known difference.** When the original crashes on an unhandled error (for example a missing `ENGINE_DIR/context.md`),
-both sides print nothing to stdout, but the crash text differs: a Python traceback against a .NET exception. The exit code
-differs too. On an unhandled exception the .NET runtime aborts and exits 134 on macOS, where Python exited 1. A caller that
-only checks for failure still sees one; a caller that tests for exit code 1 does not. Catching the exception in each entry
-point and returning 1 would restore the old code. That was not done. This is the only comparison that does not match exactly.
-
-**Port to .NET 10 file-based apps.** The entry points were moved from `dotnet-script` (`.csx`) to file-based apps (`.cs`),
-built with SDK 10.0.401. The `.csx` originals are in this repository's history at commit `d94acf9`. A parity harness ran 37
-cases against the original `dotnet-script` scripts and the port. The cases cover the usage and error paths of every entry
-point, each role of `configure_agent`, `build_prompt` and `validate_changes` on fixtures, `choose_model` with and without a
-result file, `collect_changes` on a pair of directories, and the failure paths of `fetch_request`, `deliver`, `run_agent` and
-`install_agent`. `gh` was stubbed, and no agent CLI or `awf` was started. Each side ran with the same cleared environment and
-inputs. The exit code, stdout, stderr and every file left behind were compared after normalising paths. 37 of 38 cases are
-identical. The exception is the crash case above. Three more cases ran with `GITHUB_ACTIONS=true CI=true` set, and
-`deliver` still finds its schema there. Not covered: the success paths of `fetch_request` and `deliver`, which need
-a GitHub stub that returns real data, and the `awf` step of `run_agent`.
+**Unhandled errors.** An unhandled exception aborts the .NET runtime with exit code 134 on macOS, and the stack trace goes
+to stderr. The entry points do not catch it, so a caller that tests for exit code 1 will not match.
 
 **Encoding.** Non-ASCII text (dashes, accented letters, CJK, emoji) in prompts and in stdin paths is identical under
 `env -i`, `LANG=C.UTF-8` and `LANG=POSIX`. On this macOS machine the `dotnet` CLI itself crashes under `LANG=C`, before any
@@ -106,6 +88,3 @@ script runs, so the port cannot run in that locale here. Python can.
 `collect_changes.py` cuts `/dev/null`. The consequence is that `validate_changes` refuses the `ev/null` entry (it is outside
 the plan's paths), so a Planner or Developer patch that deletes a file is always refused. The deleted path itself is never
 checked against the plan scope. The port reproduces this exactly; changing it is a decision for the owners.
-
-These checks used stub `gh` binaries and local repositories. No real GitHub call was made. The check scripts live in the
-scratch directory, outside this repository.

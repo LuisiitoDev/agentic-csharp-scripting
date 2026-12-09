@@ -64,9 +64,11 @@ static class PromptBuilder
         "You may read CI results and security alerts with the `gh` CLI or `curl` (GH_TOKEN is read-only). Never print the value of any token.\n";
 
     // The whole prompt. `context` is runtime/context.md and `spec` is agents/<agent>.md (with its frontmatter).
-    public static string Build(string agent, string context, string spec, string issue, string target, string thread,
-        string pr, string reference)
+    public static string Build(string agent, string context, string spec, PromptRequest request)
     {
+        var (subject, thread, plan) = request;
+        var (target, issue) = subject;
+        var (pr, reference) = plan;
         var parts = new StringBuilder(context);
         parts.Append($"\n## Your delivery\n\nRequest: issue `{issue}` in `{target}`. Result thread: `{thread}`.\n");
         parts.Append(RequestFiles);

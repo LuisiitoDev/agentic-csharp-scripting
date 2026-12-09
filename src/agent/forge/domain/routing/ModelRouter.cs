@@ -62,11 +62,12 @@ static class ModelRouter
         return false;
     }
 
-    // The tier for an agent. `pinned` is the value of FORGE_MODEL_<ROLE> ("" when unset), `pr` the pull request number
-    // ("" when there is none) and `sensitivePaths` the value of FORGE_SENSITIVE_PATHS. Throws ArgumentException with the
-    // Python message for an unknown agent or a bad pin.
-    public static Tier Choose(string agent, string pinned, string results, string pr, string sensitivePaths)
+    // The tier for an agent. `input.Pinned` is the value of FORGE_MODEL_<ROLE> ("" when unset), `input.Pr` the pull request
+    // number ("" when there is none) and `input.SensitivePaths` the value of FORGE_SENSITIVE_PATHS. Throws ArgumentException
+    // with the Python message for an unknown agent or a bad pin.
+    public static Tier Choose(string agent, RoutingInput input)
     {
+        var (pinned, results, pr, sensitivePaths) = input;
         if (!Roles.All.Contains(agent))
             throw new ArgumentException($"unknown agent {PyCompat.Repr(agent)}");
 

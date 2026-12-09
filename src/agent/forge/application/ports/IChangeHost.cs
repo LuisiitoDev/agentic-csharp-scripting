@@ -21,7 +21,7 @@ interface IChangeHost
     // The title of an issue, without line breaks.
     string IssueTitle(string repository, string number);
 
-    void CreateDraftChangeProposal(string repository, string baseBranch, string branch, string title, string body);
+    void CreateDraftChangeProposal(string repository, DraftChangeProposal proposal);
 
     // A comment on the issue or change proposal `number`, with the text of the file `bodyFile`.
     void PostComment(string repository, string number, string bodyFile);

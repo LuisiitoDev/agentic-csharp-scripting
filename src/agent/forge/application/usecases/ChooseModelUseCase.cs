@@ -12,8 +12,9 @@ static class ChooseModelUseCase
         try
         {
             var pinned = EnvVars.Optional(env, $"FORGE_MODEL_{agent.ToUpperInvariant()}");
-            tier = ModelRouter.Choose(agent, pinned, results, EnvVars.Optional(env, "PR"),
+            var input = new RoutingInput(pinned, results, EnvVars.Optional(env, "PR"),
                 EnvVars.Optional(env, "FORGE_SENSITIVE_PATHS"));
+            tier = ModelRouter.Choose(agent, input);
         }
         catch (ArgumentException e)
         {

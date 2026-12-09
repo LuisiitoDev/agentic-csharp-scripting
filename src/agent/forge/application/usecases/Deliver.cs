@@ -91,14 +91,15 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
         bool writer = agent is Roles.Planner or Roles.Developer;
         if (writer && hasPatch && status != "blocked" && patchAllowed)
         {
+            var request = new DeliveryRequest(new IssueRef(target, issue), new PlanRef(pr, reference), bot);
             var defaultBranch = host.DefaultBranch(target);
-            var allowed = agent == Roles.Developer ? PlanPaths(target, issue, pr, bot) : "";
+            var allowed = agent == Roles.Developer ? PlanPaths(request) : "";
             var names = workspace.ReadText($"{art}/names.txt").Split('\n').ToList();
             var patchBytes = workspace.ReadBytes(patch);
-            var reasons = ChangeValidation.Validate(agent, issue, names, allowed, patchBytes, literals);
+            var reasons = ChangeValidation.Validate(new ProposedChange(agent, issue, names, allowed), patchBytes, literals);
             if (reasons.Count == 0 && agent == Roles.Developer)
             {
-                reasons = PlanBindingReasons(target, issue, pr, reference, bot);
+                reasons = PlanBindingReasons(request);
             }
             if (reasons.Count > 0)
             {
@@ -107,7 +108,7 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
             }
             else
             {
-                var head = Publish(agent, target, issue, pr, reference, defaultBranch, patch);
+                var head = Publish(agent, request, defaultBranch, patch);
                 if (!string.IsNullOrEmpty(head))
                 {
                     int newline = result.IndexOf('\n');
@@ -178,8 +179,11 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
     }
 
     // The body of the latest Planner result the engine's bot posted (the plan a human approved), or null.
-    string LatestPlan(string target, string issue, string pr, string bot)
+    string LatestPlan(DeliveryRequest request)
     {
+        var (target, issue) = request.Subject;
+        var (pr, _) = request.Plan;
+        var bot = request.Bot;
         if (bot.Length == 0) return null;
         List<Comment> found = [];
         foreach (var number in new[] { issue, pr }.Where(n => n.Length > 0))
@@ -193,9 +197,9 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
 
     // The Developer's scope (ADR-0030): the `paths` of the latest Planner result the bot posted, a newline list. Empty when
     // there is no such result or its list cannot be read, so the Developer may change nothing.
-    string PlanPaths(string target, string issue, string pr, string bot)
+    string PlanPaths(DeliveryRequest request)
     {
-        var body = LatestPlan(target, issue, pr, bot);
+        var body = LatestPlan(request);
         if (body is null) return "";
         var paths = AgentYaml.YamlList(AgentYaml.YamlBlock(body), "paths");
         return string.Join("\n", paths ?? []);
@@ -203,9 +207,11 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
 
     // ADR-0047 decision 7: the Developer's patch applies only on the plan a human approved. The head of the plan branch must
     // be the plan commit named in the approved Planner result, or descend from it by commits this engine made.
-    List<string> PlanBindingReasons(string target, string issue, string pr, string reference, string bot)
+    List<string> PlanBindingReasons(DeliveryRequest request)
     {
-        var body = LatestPlan(target, issue, pr, bot);
+        var (target, issue) = request.Subject;
+        var (pr, reference) = request.Plan;
+        var body = LatestPlan(request);
         if (body is null || reference.Length == 0) return [];
         var plan = PlanCommitOf(body);
         if (plan is null)
@@ -238,8 +244,10 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
     // ----------------------------------------------------------------------- publishing
 
     // Applies the patch and pushes it. Returns the head commit of the plan branch for a Planner, else null.
-    string Publish(string agent, string target, string issue, string pr, string reference, string defaultBranch, string patch)
+    string Publish(string agent, DeliveryRequest request, string defaultBranch, string patch)
     {
+        var (target, issue) = request.Subject;
+        var (pr, reference) = request.Plan;
         repository.ConfigureIdentity("forge-agent", EngineEmail);
         string message = $"[forge] {agent} changes for #{issue}";
         string patchAbsolute = workspace.AbsolutePath(patch);
@@ -267,8 +275,8 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
             if (existing is null)
             {
                 var issueTitle = PyCompat.FirstCodePoints(host.IssueTitle(target, issue), 200);
-                host.CreateDraftChangeProposal(target, defaultBranch, branch, $"[forge] {issueTitle}",
-                    $"Plan for #{issue}, prepared by the Forge planner. Closes #{issue}");
+                host.CreateDraftChangeProposal(target, new DraftChangeProposal(defaultBranch, branch, $"[forge] {issueTitle}",
+                    $"Plan for #{issue}, prepared by the Forge planner. Closes #{issue}"));
             }
             return repository.Head();
         }
