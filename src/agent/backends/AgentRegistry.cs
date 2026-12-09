@@ -1,9 +1,6 @@
 // The only place agent backends are listed. Selection and the secret set are computed here, so the runner never
 // names a concrete backend. Adding an agent means one new file plus one line in Backends below.
 
-#load "../core/AgentBackend.csx"
-#load "ClaudeBackend.csx"
-#load "CodexBackend.csx"
 
 using System.Collections.Generic;
 using System.Linq;

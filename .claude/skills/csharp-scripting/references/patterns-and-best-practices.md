@@ -103,7 +103,7 @@ while (await reader.ReadAsync(cts.Token))
        .AddEnvironmentVariables("MYAPP_")
        .Build();
    ```
-3. **User Secrets in `.NET 10+` file-based apps:** Can be bound via `#:property UserSecretsId=<guid>` during local development.
+3. **User Secrets in `.NET 10+` file-based apps:** Store them with `dotnet user-secrets set "Key" "value" --file app.cs`. The secrets ID is derived from a hash of the file's full path (Learn page). `dotnet user-secrets list --file app.cs` prints the values, so keep it out of shared or CI scripts.
 
 ---
 

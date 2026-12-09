@@ -1,5 +1,9 @@
-#!/usr/bin/env dotnet-script
-// Host: dotnet-script (.NET 8/9/10+). Run: dotnet script src/agent/install/install_agent.csx
+#!/usr/bin/env -S dotnet --
+#:include core/**/*.cs
+#:include installers/**/*.cs
+#:property PublishAot=false
+#:property Nullable=disable
+// Host: .NET 10 file-based app (SDK 10.0.300+). Run: dotnet run --file src/agent/install/install_agent.cs
 //
 // Installs the agent CLI named by AGENT with that agent's installer strategy. Called by the composite action
 // .github/actions/awf before the run step. Environment:
@@ -8,10 +12,7 @@
 // Layout (dependencies point inward; this file is the composition root):
 //   core/        AgentInstaller (abstract strategy): the contract. No agent-specific code.
 //   installers/  one subclass of AgentInstaller per agent, InstallerRegistry: the only place they are listed.
-//   install_agent.csx: the runner. It resolves an installer by AGENT and runs its command.
-
-#load "core/AgentInstaller.csx"
-#load "installers/InstallerRegistry.csx"
+//   install_agent.cs: the runner. It resolves an installer by AGENT and runs its command.
 
 using System;
 using System.Collections.Generic;

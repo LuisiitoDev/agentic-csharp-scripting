@@ -1,5 +1,9 @@
-#!/usr/bin/env dotnet-script
-// Host: dotnet-script (.NET 8/9/10+). Run: dotnet script src/agent/run_agent.csx
+#!/usr/bin/env -S dotnet --
+#:include core/**/*.cs
+#:include backends/**/*.cs
+#:property PublishAot=false
+#:property Nullable=disable
+// Host: .NET 10 file-based app (SDK 10.0.300+). Run: dotnet run --file src/agent/run_agent.cs
 //
 // C# port of the runner that starts an agent CLI inside AWF (the Agentic Workflow Firewall) and writes its final
 // message to a file. Called by the composite action `claude-awf`. Everything comes from the environment (the action
@@ -16,16 +20,9 @@
 //   core/       RunOutcome, AgentBackend (abstract strategy): the contract. No agent-specific code.
 //   backends/   one subclass of AgentBackend per agent CLI, OutputParsing helpers,
 //               AgentRegistry: the only place backends are listed and selected.
-//   run_agent.csx: the runner. It resolves a backend by AGENT and runs it inside awf.
+//   run_agent.cs: the runner. It resolves a backend by AGENT and runs it inside awf.
 // Codex cannot enforce per-tool allow or deny lists, so with AGENT=codex those variables must be empty; the run fails
 // instead of silently dropping them.
-
-#load "core/RunOutcome.csx"
-#load "core/AgentBackend.csx"
-#load "backends/OutputParsing.csx"
-#load "backends/ClaudeBackend.csx"
-#load "backends/CodexBackend.csx"
-#load "backends/AgentRegistry.csx"
 
 using System.Collections;
 using System.Collections.Generic;

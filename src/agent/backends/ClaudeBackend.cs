@@ -1,7 +1,5 @@
 // Backend: Claude Code (`claude --print --output-format json`). This is the default agent.
 
-#load "../core/AgentBackend.csx"
-#load "OutputParsing.csx"
 
 using System.Collections.Generic;
 using System.Text.Json.Nodes;

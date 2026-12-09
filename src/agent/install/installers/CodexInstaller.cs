@@ -1,6 +1,5 @@
 // Installer: OpenAI Codex CLI from npm. The `codex` bin is a Node launcher, so Node must be on PATH as well.
 
-#load "../core/AgentInstaller.csx"
 
 sealed class CodexInstaller : AgentInstaller
 {

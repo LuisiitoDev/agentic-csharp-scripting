@@ -4,12 +4,15 @@ C# port of the Python scripts in `.github/forge/claude/` of the `agentic-forge` 
 `.github/forge/agent_yaml.py` (the result-YAML reader that `choose_model` and `deliver` depend on). Each entry script
 keeps the name, arguments, environment variables, output lines and exit codes of the Python script it replaces.
 
-Host: `dotnet-script` (`dotnet tool install -g dotnet-script`). Run from the repository root, for example:
+Host: .NET 10 file-based apps (SDK 10.0.300 or later, no `.csproj`). Run from the repository root, for example:
 
 ```sh
-dotnet script src/agent/forge/configure_agent.csx qa
-dotnet script src/agent/forge/deliver.csx          # with AGENT, TARGET, ISSUE, THREAD, ART, ... in the environment
+dotnet run --file src/agent/forge/configure_agent.cs -- qa
+dotnet run --file src/agent/forge/deliver.cs         # with AGENT, TARGET, ISSUE, THREAD, ART, ... in the environment
 ```
+
+Always pass `--file`. Without it, `dotnet run <file>` builds the `.csproj` in the current directory, when there is one,
+and runs that instead. The `--` separates the arguments for the app from the `dotnet` options.
 
 ## Agents
 
@@ -20,15 +23,15 @@ The engine has three agents: `planner`, `developer` and `qa`. The BA agent is go
 
 ## Agent policy
 
-A role's policy is stated as capabilities in `domain/AgentPolicy.csx`: read files, edit files, run commands, reach the
+A role's policy is stated as capabilities in `domain/AgentPolicy.cs`: read files, edit files, run commands, reach the
 model provider, reach the change host, reach package registries, make general network calls. Two capabilities,
 web access and reading the process environment, are withheld from every role. No tool name, host, or permission
-syntax appears in the domain or the application layer. `infrastructure/ClaudeAgentRuntime.csx` translates a policy
+syntax appears in the domain or the application layer. `infrastructure/ClaudeAgentRuntime.cs` translates a policy
 into Claude Code's settings (tools, permission patterns, hosts), and it is the only place those names live.
 
 ## Model tiers
 
-The router picks a tier, not a model: `small`, `medium` or `large`. A pin (`FORGE_MODEL_<ROLE>`) takes one of those tier names. It used to take `haiku`, `sonnet` or `opus`, so any repository variable that still says those will now be refused. The mapping from tier to model is in `infrastructure/ClaudeModelCatalog.csx`, the only file that names a Claude model. Changing provider means writing a new catalog and passing it to `choose_model.csx`.
+The router picks a tier, not a model: `small`, `medium` or `large`. A pin (`FORGE_MODEL_<ROLE>`) takes one of those tier names. It used to take `haiku`, `sonnet` or `opus`, so any repository variable that still says those will now be refused. The mapping from tier to model is in `infrastructure/ClaudeModelCatalog.cs`, the only file that names a Claude model. Changing provider means writing a new catalog and passing it to `choose_model.cs`.
 
 Two things outside this folder must match:
 
@@ -48,7 +51,7 @@ One type per file. Each file is named after the type it declares, and an interfa
 | `application/` | The engine's own terms (`Comment`, `Snapshot`, `ProposalHead`, `RuntimeSettings`), the ports (`IChangeHost`, `IRepository`, `IWorkspace`, `IAgentRuntime`, `IModelCatalog`), named by what they do (`DefaultBranch`, `PostComment`, `ComparePatch`, ...), and the use cases: `FetchRequest`, `CollectChanges`, `Deliver`, and the four small ones in `AgentUseCases`. Use cases never see a command, a flag, or a field of a host's JSON. | domain |
 | `infrastructure/` | Adapters: `ProcessRunner` (and its `IProcessRunner` port), `GitHubCliHost` (the change host on GitHub: its commands, field lists and JSON shape), `GitCliRepository` (the local repository and the tree comparison: git's commands, `a/`/`b/` naming and NUL-separated output), and `FileWorkspace` (file system, environment, standard streams). | application |
 | `schemas/` | The two engine contracts (`agent-result.v1`, `change-set.v1`), copied from `src/AgenticForge.Domain/Contracts/Schemas`. | — |
-| `*.csx` (this folder) | One thin composition root per Python entry point. `layers.csx` loads every layer in order. | all |
+| `*.cs` (this folder) | One thin composition root per Python entry point. Each one includes the three layer folders with `#:include` globs (`domain/**/*.cs`, `application/**/*.cs`, `infrastructure/**/*.cs`), so no file lists them by hand. | all |
 
 Library-only Python modules (`guard.py`, `result_block.py`, `contract.py`) have no entry script: they are domain code.
 
@@ -71,8 +74,21 @@ Stdout, stderr and the exit code are compared, and so are the files a script wri
   a human's forged `## Planner result` is not trusted, hidden text is cleaned, and equal timestamps keep their order.
 
 **Known difference.** When the original crashes on an unhandled error (for example a missing `ENGINE_DIR/context.md`),
-both sides exit 1 with empty stdout, but the crash text differs: a Python traceback against a .NET exception. This is the
-only comparison that does not match exactly.
+both sides print nothing to stdout, but the crash text differs: a Python traceback against a .NET exception. The exit code
+differs too. On an unhandled exception the .NET runtime aborts and exits 134 on macOS, where Python exited 1. A caller that
+only checks for failure still sees one; a caller that tests for exit code 1 does not. Catching the exception in each entry
+point and returning 1 would restore the old code. That was not done. This is the only comparison that does not match exactly.
+
+**Port to .NET 10 file-based apps.** The entry points were moved from `dotnet-script` (`.csx`) to file-based apps (`.cs`),
+built with SDK 10.0.401. The `.csx` originals are in this repository's history at commit `d94acf9`. A parity harness ran 37
+cases against the original `dotnet-script` scripts and the port. The cases cover the usage and error paths of every entry
+point, each role of `configure_agent`, `build_prompt` and `validate_changes` on fixtures, `choose_model` with and without a
+result file, `collect_changes` on a pair of directories, and the failure paths of `fetch_request`, `deliver`, `run_agent` and
+`install_agent`. `gh` was stubbed, and no agent CLI or `awf` was started. Each side ran with the same cleared environment and
+inputs. The exit code, stdout, stderr and every file left behind were compared after normalising paths. 36 cases are
+identical. The exception is the crash case above. Three more cases ran with `GITHUB_ACTIONS=true CI=true` set, and
+`deliver` still finds its schema there. Not covered: the success paths of `fetch_request` and `deliver`, which need
+a GitHub stub that returns real data, and the `awf` step of `run_agent`.
 
 **Encoding.** Non-ASCII text (dashes, accented letters, CJK, emoji) in prompts and in stdin paths is identical under
 `env -i`, `LANG=C.UTF-8` and `LANG=POSIX`. On this macOS machine the `dotnet` CLI itself crashes under `LANG=C`, before any

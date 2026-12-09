@@ -1,5 +1,5 @@
 // Shared by the backends: reads the JSON objects that agent CLIs print one per line on stdout.
-// A static class, because methods in a class declared in a .csx cannot call top-level script functions.
+// A static class, because a class's methods cannot call the top-level functions of run_agent.cs (they are local to Main).
 
 using System.Text.Json;
 using System.Text.Json.Nodes;

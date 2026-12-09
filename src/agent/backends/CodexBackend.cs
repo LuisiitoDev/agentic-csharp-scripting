@@ -1,7 +1,5 @@
 // Backend: OpenAI Codex (`codex exec`). Codex has no per-tool allow or deny list, so the runner refuses those settings.
 
-#load "../core/AgentBackend.csx"
-#load "OutputParsing.csx"
 
 using System.Collections.Generic;
 using System.Text.Json.Nodes;

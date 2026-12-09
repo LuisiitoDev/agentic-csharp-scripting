@@ -1,9 +1,6 @@
 // The only place agent installers are listed. Selection is computed here, so the runner never names a concrete installer.
 // Adding an agent means one new file plus one line in Installers below.
 
-#load "../core/AgentInstaller.csx"
-#load "ClaudeInstaller.csx"
-#load "CodexInstaller.csx"
 
 using System.Collections.Generic;
 using System.Linq;

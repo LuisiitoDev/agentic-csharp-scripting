@@ -1,12 +1,18 @@
-#!/usr/bin/env dotnet-script
-// Port of .github/forge/claude/deliver.py. Host: dotnet-script. Run from the workspace: dotnet script src/agent/forge/deliver.csx
+#!/usr/bin/env -S dotnet --
+#:include domain/**/*.cs
+#:include application/**/*.cs
+#:include infrastructure/**/*.cs
+#:property PublishAot=false
+#:property Nullable=disable
+// Port of .github/forge/claude/deliver.py. Host: .NET 10 file-based app. Run from the workspace: dotnet run --file src/agent/forge/deliver.cs
 // Env: AGENT TARGET ISSUE THREAD PR REF   what to deliver and where
 //      GH_TOKEN                           write token, also used by the git checkout in target/
 //      FORGE_BOT_LOGIN                    the App's bot: only its Planner result is the approved plan (Developer)
 //      ART                                dir with result.md, changes.patch, names.txt (default: artifacts)
 // Composition root: reads the agent-result contract from schemas/ beside this file, wires the adapters into the use case.
-
-#load "layers.csx"
+// The path comes from [CallerFilePath]. The glob #:include lines above turn off file-based build caching (Learn page), so
+// the path compiled in is this file's current location. A cached build could keep a stale path after a move. Adding
+// an explicit #:include would not turn caching off; if the schema must be copied, the copy needs a different mechanism.
 
 using System;
 using System.IO;

@@ -1,6 +1,5 @@
 // Core: the strategy contract. Each agent CLI is one subclass of AgentBackend. The runner depends only on this type.
 
-#load "RunOutcome.csx"
 
 using System.Collections.Generic;
 using System.Text.RegularExpressions;

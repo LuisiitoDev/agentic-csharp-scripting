@@ -1,7 +1,8 @@
 name: Run an agent CLI inside the AWF firewall
 description: >
   Runs an agent CLI (Claude Code or Codex) inside AWF (the Agentic Workflow Firewall of GitHub), which only lets the
-  listed domains through. The runner is src/agent/run_agent.csx. Experimental: see ADR-0022.
+  listed domains through. The runner is src/agent/run_agent.cs, a .NET 10 file-based app (SDK 10.0.300 or later).
+  Experimental: see ADR-0022.
 inputs:
   agent:
     description: Agent CLI to run, `claude` or `codex`
@@ -61,18 +62,16 @@ runs:
       with:
         dotnet-version: '10.0.x'
 
-    - name: Install dotnet-script
-      shell: bash
-      run: dotnet tool install dotnet-script --version 2.0.1 --tool-path "$RUNNER_TEMP/dotnet-tools"
-
     - name: Install agent CLI
       shell: bash
       env:
         AGENT: ${{ inputs.agent }}
         ACTION_PATH: ${{ github.action_path }}
+        DOTNET_NOLOGO: "1"
+        DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1"
       run: |
-        script="$(realpath "$ACTION_PATH/../../../src/agent/install/install_agent.csx")"
-        "$RUNNER_TEMP/dotnet-tools/dotnet-script" "$script"
+        script="$(realpath "$ACTION_PATH/../../../src/agent/install/install_agent.cs")"
+        dotnet run --file "$script"
 
     - name: Run agent inside AWF
       shell: bash
@@ -90,6 +89,8 @@ runs:
         OUTPUT_FILE: ${{ inputs.output-file }}
         AGENT_GH_TOKEN: ${{ inputs.github-token }}
         ACTION_PATH: ${{ github.action_path }}
+        DOTNET_NOLOGO: "1"
+        DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1"
       run: |
-        script="$(realpath "$ACTION_PATH/../../../src/agent/run_agent.csx")"
-        "$RUNNER_TEMP/dotnet-tools/dotnet-script" "$script"
+        script="$(realpath "$ACTION_PATH/../../../src/agent/run_agent.cs")"
+        dotnet run --file "$script"
