@@ -8,11 +8,11 @@ static class ChooseModelUseCase
         var results = args.Count > 0 ? workspace.TryReadText(args[0]) : null;
         results ??= "";
 
-        string level;
+        Tier tier;
         try
         {
             var pinned = EnvVars.Optional(env, $"FORGE_MODEL_{agent.ToUpperInvariant()}");
-            level = ModelRouter.Choose(agent, pinned, results, EnvVars.Optional(env, "PR"),
+            tier = ModelRouter.Choose(agent, pinned, results, EnvVars.Optional(env, "PR"),
                 EnvVars.Optional(env, "FORGE_SENSITIVE_PATHS"));
         }
         catch (ArgumentException e)
@@ -21,7 +21,7 @@ static class ChooseModelUseCase
             return 1;
         }
 
-        var lines = $"level={level}\nmodel={catalog.ModelIdFor(level)}\n";
+        var lines = $"level={ModelRouter.NameOf(tier)}\nmodel={catalog.ModelIdFor(tier)}\n";
         var output = EnvVars.Optional(env, "GITHUB_OUTPUT");
         if (output.Length > 0) workspace.AppendText(output, lines);
         workspace.WriteOut(lines);

@@ -1,13 +1,12 @@
 static class ModelRouter
 {
-    // The tiers, smallest first. A pin (FORGE_MODEL_<ROLE>) must name one of them.
-    static readonly string[] Tiers = ["small", "medium", "large"];
-
-    const string Medium = "medium";
-    const string Large = "large";
-
     // A plan with six or more application tasks gets the larger tier (a first estimate).
     const long DeveloperAppTasksForLarge = 6;
+
+    // The tier's name as a pin spells it and as the output writes it: "small", "medium" or "large".
+    public static string NameOf(Tier tier) => tier.ToString().ToLowerInvariant();
+
+    static string TierNames => string.Join(", ", Enum.GetValues<Tier>().Select(NameOf));
 
     // The text after the last Planner result heading, or "" when there is none.
     static string LastPlannerSection(string results)
@@ -50,10 +49,23 @@ static class ModelRouter
         return false;
     }
 
+    // Finds the tier a pin names. The match is exact, so "Medium" is not a tier.
+    static bool TryParseTier(string name, out Tier tier)
+    {
+        foreach (var candidate in Enum.GetValues<Tier>())
+        {
+            if (NameOf(candidate) != name) continue;
+            tier = candidate;
+            return true;
+        }
+        tier = default;
+        return false;
+    }
+
     // The tier for an agent. `pinned` is the value of FORGE_MODEL_<ROLE> ("" when unset), `pr` the pull request number
     // ("" when there is none) and `sensitivePaths` the value of FORGE_SENSITIVE_PATHS. Throws ArgumentException with the
     // Python message for an unknown agent or a bad pin.
-    public static string Choose(string agent, string pinned, string results, string pr, string sensitivePaths)
+    public static Tier Choose(string agent, string pinned, string results, string pr, string sensitivePaths)
     {
         if (!Roles.All.Contains(agent))
             throw new ArgumentException($"unknown agent {PyCompat.Repr(agent)}");
@@ -62,9 +74,9 @@ static class ModelRouter
         var pin = PyCompat.Strip(pinned);
         if (pin.Length > 0)
         {
-            if (!Tiers.Contains(pin))
-                throw new ArgumentException($"{pinKey} must be one of {string.Join(", ", Tiers)}");
-            return pin;
+            if (!TryParseTier(pin, out var pinnedTier))
+                throw new ArgumentException($"{pinKey} must be one of {TierNames}");
+            return pinnedTier;
         }
 
         var (app, paths) = PlanFacts(results);
@@ -78,7 +90,7 @@ static class ModelRouter
 
     // Planner moves up when replanning. Developer moves up for a large plan, sensitive paths or a replan. QA moves up for
     // sensitive paths. The agent is known to be one of the roles here.
-    static string TierFor(string agent, RoutingFacts facts)
+    static Tier TierFor(string agent, RoutingFacts facts)
     {
         bool larger = agent switch
         {
@@ -86,6 +98,6 @@ static class ModelRouter
             Roles.Developer => facts.ApplicationTasks >= DeveloperAppTasksForLarge || facts.Sensitive || facts.Replan,
             _ => facts.Sensitive,
         };
-        return larger ? Large : Medium;
+        return larger ? Tier.Large : Tier.Medium;
     }
 }
