@@ -7,7 +7,7 @@
 // Port of .github/forge/claude/deliver.py. Host: .NET 10 file-based app. Run from the workspace: dotnet run --file src/agent/forge/deliver.cs
 // Env: AGENT TARGET ISSUE THREAD PR REF   what to deliver and where
 //      GH_TOKEN                           write token, also used by the git checkout in target/
-//      FORGE_BOT_LOGIN                    the App's bot: only its Planner result is the approved plan (Developer)
+//      FORGE_BOT_LOGIN                    the login the write token posts as: only its Planner result is the approved plan (Developer)
 //      ART                                dir with result.md, changes.patch, names.txt (default: artifacts)
 // Composition root: reads the agent-result contract from schemas/ beside this file, wires the adapters into the use case.
 // The path comes from [CallerFilePath]. The glob #:include lines above turn off file-based build caching (Learn page), so
