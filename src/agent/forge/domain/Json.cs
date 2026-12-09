@@ -1,7 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using System.Numerics;
 using System.Text;
 
@@ -94,7 +91,7 @@ static class Json
 
     static List<object> ParseArray(string text, ref int pos, int depth)
     {
-        var items = new List<object>();
+        List<object> items = [];
         pos++; // [
         SkipWhitespace(text, ref pos);
         if (pos < text.Length && text[pos] == ']')
@@ -260,7 +257,7 @@ static class Json
     static string PyFloat(double d)
     {
         string text = d.ToString("R", CultureInfo.InvariantCulture);
-        return text.IndexOfAny(new[] { '.', 'E', 'N', 'I' }) >= 0 ? text : text + ".0";
+        return text.IndexOfAny(['.', 'E', 'N', 'I']) >= 0 ? text : text + ".0";
     }
 
     static void WriteString(StringBuilder sb, string s, bool ensureAscii)

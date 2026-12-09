@@ -1,9 +1,6 @@
 // Validates the changes an agent made before anything is published. Port of .github/forge/claude/validate_changes.py.
 // Pure: the paths and the patch bytes are passed in; the caller reads them.
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -13,7 +10,7 @@ static class ChangeValidation
     public const int MaxPatchBytes = 5 * 1024 * 1024;
 
     // Symlinks (120000) and submodules (160000) are never accepted.
-    static readonly Regex BadMode = new Regex(
+    static readonly Regex BadMode = new(
         "^((new file|deleted file|new|old) mode (120000|160000)|index [0-9a-f.]+ (120000|160000))$",
         RegexOptions.Multiline | RegexOptions.CultureInvariant);
 
@@ -34,10 +31,10 @@ static class ChangeValidation
     public static List<string> Validate(string agent, string issue, IEnumerable<string> paths, string allowed = "",
         byte[] patchBytes = null, IEnumerable<string> literals = null)
     {
-        patchBytes ??= Array.Empty<byte>();
-        if (!Regex.IsMatch(issue ?? "", @"\A[0-9]+\z")) return new List<string> { "bad issue" };
+        patchBytes ??= [];
+        if (!Regex.IsMatch(issue ?? "", @"\A[0-9]+\z")) return ["bad issue"];
 
-        var reasons = new List<string>();
+        List<string> reasons = [];
         var prefixes = allowed.Split('\n').Select(Norm).Where(x => x.Length > 0).ToList();
         int count = 0;
         foreach (var p in paths)

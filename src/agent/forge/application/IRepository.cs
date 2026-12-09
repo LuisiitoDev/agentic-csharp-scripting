@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-
 // The local repository the engine works in, and the comparison of two trees.
 interface IRepository
 {

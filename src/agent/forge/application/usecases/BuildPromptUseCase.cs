@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
 static class BuildPromptUseCase
 {
     // Usage: build_prompt <planner|developer|qa>. Prints the prompt to stdout.

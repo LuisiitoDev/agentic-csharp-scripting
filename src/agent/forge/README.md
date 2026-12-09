@@ -85,7 +85,7 @@ cases against the original `dotnet-script` scripts and the port. The cases cover
 point, each role of `configure_agent`, `build_prompt` and `validate_changes` on fixtures, `choose_model` with and without a
 result file, `collect_changes` on a pair of directories, and the failure paths of `fetch_request`, `deliver`, `run_agent` and
 `install_agent`. `gh` was stubbed, and no agent CLI or `awf` was started. Each side ran with the same cleared environment and
-inputs. The exit code, stdout, stderr and every file left behind were compared after normalising paths. 36 cases are
+inputs. The exit code, stdout, stderr and every file left behind were compared after normalising paths. 37 of 38 cases are
 identical. The exception is the crash case above. Three more cases ran with `GITHUB_ACTIONS=true CI=true` set, and
 `deliver` still finds its schema there. Not covered: the success paths of `fetch_request` and `deliver`, which need
 a GitHub stub that returns real data, and the `awf` step of `run_agent`.

@@ -1,8 +1,6 @@
 // Infrastructure: the Claude Code runtime. The only place that names its tools, its permission patterns, or the hosts an
 // agent may reach. Each capability lists its entries in the order the settings must carry them.
 
-using System.Collections.Generic;
-using System.Linq;
 
 sealed class ClaudeAgentRuntime : IAgentRuntime
 {

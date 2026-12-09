@@ -1,6 +1,4 @@
-using System;
 using System.Collections.Frozen;
-using System.Linq;
 
 // The policy of one role: its turn limit, whether it changes files, and the capabilities it is granted.
 sealed record AgentPolicy(int Turns, bool ChangesFiles, FrozenSet<Capability> Grants)

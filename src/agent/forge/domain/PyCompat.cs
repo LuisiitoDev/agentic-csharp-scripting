@@ -3,8 +3,6 @@
 // of Python regexes, repr() of strings, code-point lengths, and the newline translation of text-mode reads.
 // Pure: no IO.
 
-using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -30,7 +28,7 @@ static class PyCompat
     // str.split() with no arguments: runs of whitespace separate, empty pieces are dropped.
     public static List<string> SplitWhitespace(string s)
     {
-        var parts = new List<string>();
+        List<string> parts = [];
         var current = new StringBuilder();
         foreach (var c in s)
         {
@@ -51,7 +49,7 @@ static class PyCompat
     // str.splitlines(keepends). Splits on more than "\n": see the comments in the callers for why that matters.
     public static List<string> SplitLines(string text, bool keepEnds = false)
     {
-        var lines = new List<string>();
+        List<string> lines = [];
         int start = 0;
         for (int i = 0; i < text.Length; i++)
         {

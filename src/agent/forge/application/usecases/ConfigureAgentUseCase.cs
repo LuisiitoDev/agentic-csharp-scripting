@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
 static class ConfigureAgentUseCase
 {
     // Python: agent = argv[1] if given, else AGENT. The settings are written as key=value lines, and to GITHUB_OUTPUT when set.

@@ -14,8 +14,6 @@
 // the path compiled in is this file's current location. A cached build could keep a stale path after a move. Adding
 // an explicit #:include would not turn caching off; if the schema must be copied, the copy needs a different mechanism.
 
-using System;
-using System.IO;
 using System.Runtime.CompilerServices;
 
 // The directory of this script file, as the caller's file path reports it.
@@ -30,7 +28,7 @@ try
     new Deliver(new GitHubCliHost(processes), new GitCliRepository(processes), workspace, agentResult).Execute(workspace.EnvironmentVariables());
     return 0;
 }
-catch (Exception e) when (e is Refused || e is ForgeError || e is MissingVariable || e is IOException || e is UnauthorizedAccessException)
+catch (Exception e) when (e is Refused or ForgeError or MissingVariable or IOException or UnauthorizedAccessException)
 {
     // The original printed these to stdout, not stderr.
     workspace.WriteOut($"::error::{e.Message}\n");

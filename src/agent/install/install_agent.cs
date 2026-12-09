@@ -14,11 +14,7 @@
 //   installers/  one subclass of AgentInstaller per agent, InstallerRegistry: the only place they are listed.
 //   install_agent.cs: the runner. It resolves an installer by AGENT and runs its command.
 
-using System;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
-using System.Linq;
 
 int Fail(string message)
 {
@@ -47,10 +43,10 @@ int Run(string agentName)
 {
     var installer = InstallerRegistry.Resolve(agentName);
     // The input value is never echoed: a newline in it could inject workflow commands.
-    if (installer == null) return Fail($"agent must be one of: {string.Join(", ", InstallerRegistry.Names)}");
+    if (installer is null) return Fail($"agent must be one of: {string.Join(", ", InstallerRegistry.Names)}");
 
     var npm = Which("npm");
-    if (npm == null) return Fail("npm must be installed");
+    if (npm is null) return Fail("npm must be installed");
 
     var argv = installer.Argv(npm);
     var startInfo = new ProcessStartInfo(argv[0]) { UseShellExecute = false };
@@ -66,7 +62,7 @@ int Run(string agentName)
         return Fail($"npm install of {installer.Package} failed with exit code {proc.ExitCode}");
     }
 
-    if (Which(installer.Binary) == null)
+    if (Which(installer.Binary) is null)
     {
         return Fail($"{installer.Binary} is not on PATH after installing {installer.Package}");
     }

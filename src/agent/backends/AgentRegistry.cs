@@ -2,14 +2,12 @@
 // names a concrete backend. Adding an agent means one new file plus one line in Backends below.
 
 
-using System.Collections.Generic;
-using System.Linq;
 
 static class AgentRegistry
 {
     public const string DefaultAgent = "claude";
 
-    private static readonly AgentBackend[] Backends = { new ClaudeBackend(), new CodexBackend() };
+    private static readonly AgentBackend[] Backends = [new ClaudeBackend(), new CodexBackend()];
 
     // Unset or empty selects the default. Matching is exact. Returns null for an unknown name.
     public static AgentBackend Resolve(string name)

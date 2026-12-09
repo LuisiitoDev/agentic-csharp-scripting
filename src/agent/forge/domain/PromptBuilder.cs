@@ -2,9 +2,6 @@
 // .github/forge/claude/build_prompt.py. Pure: the file texts are passed in (the caller reads them, with universal
 // newlines, as Python's text-mode open does).
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Text;
 
 static class PromptBuilder

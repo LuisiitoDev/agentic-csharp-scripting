@@ -25,10 +25,7 @@
 // instead of silently dropping them.
 
 using System.Collections;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
-using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -37,7 +34,7 @@ using System.Text.RegularExpressions;
 // Only used to count: the host is never printed.
 var hostLinePattern = new Regex(@"[A-Za-z0-9.-]+:443\b.*?\bCONNECT \d{3}\b");
 var domainsPattern = new Regex(@"\A[A-Za-z0-9.,-]+\z");
-var commonRequired = new[] { "PROMPT_FILE", "ALLOW_DOMAINS", "OUTPUT_FILE", "MODEL", "RUNNER_TEMP", "RUNNER_TOOL_CACHE", "GITHUB_WORKSPACE" };
+string[] commonRequired = ["PROMPT_FILE", "ALLOW_DOMAINS", "OUTPUT_FILE", "MODEL", "RUNNER_TEMP", "RUNNER_TOOL_CACHE", "GITHUB_WORKSPACE"];
 
 int Fail(string message)
 {
@@ -126,7 +123,7 @@ int Run(Dictionary<string, string> sourceEnv)
 {
     var backend = AgentRegistry.Resolve(sourceEnv.GetValueOrDefault("AGENT"));
     // The input value is never echoed: a newline in it could inject workflow commands.
-    if (backend == null) return Fail("bad agent");
+    if (backend is null) return Fail("bad agent");
 
     var env = new Dictionary<string, string>(sourceEnv);
     foreach (var pair in backend.Defaults)
@@ -145,7 +142,7 @@ int Run(Dictionary<string, string> sourceEnv)
 
     if (!backend.ModelPattern.IsMatch(env["MODEL"])) return Fail("bad model");
     var validationError = backend.Validate(env);
-    if (validationError != null) return Fail(validationError);
+    if (validationError is not null) return Fail(validationError);
     if (!domainsPattern.IsMatch(env["ALLOW_DOMAINS"])) return Fail("bad allow-domains");
     foreach (var name in backend.Unsupported)
     {
@@ -157,7 +154,7 @@ int Run(Dictionary<string, string> sourceEnv)
 
     var binPath = Which(backend.Binary);
     var prereqPaths = backend.Prerequisites.Select(Which).ToArray();
-    if (binPath == null || prereqPaths.Any(path => path == null))
+    if (binPath is null || prereqPaths.Any(path => path is null))
     {
         var needed = new[] { backend.Binary }.Concat(backend.Prerequisites);
         return Fail($"{string.Join(" and ", needed)} must be installed");
@@ -182,8 +179,8 @@ int Run(Dictionary<string, string> sourceEnv)
         .Where(pair => !secretNames.Contains(pair.Key))
         .ToDictionary(pair => pair.Key, pair => pair.Value);
 
-    var command = new List<string>
-    {
+    List<string> command =
+    [
         "sudo", "-E", "env", $"PATH={env.GetValueOrDefault("PATH") ?? ""}", "awf",
         "--allow-domains", env["ALLOW_DOMAINS"],
         "--container-workdir", env["GITHUB_WORKSPACE"],
@@ -192,7 +189,7 @@ int Run(Dictionary<string, string> sourceEnv)
         "--env", $"PATH={containerBin}:/usr/local/bin:/usr/bin:/bin",
         "--proxy-logs-dir", logs, "--log-level", "info",
         "--", "bash", script,
-    };
+    ];
 
     string stdout, stderr, resultText;
     int exitCode;

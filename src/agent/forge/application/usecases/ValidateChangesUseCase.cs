@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
 static class ValidateChangesUseCase
 {
     // Usage: validate_changes <agent> <issue> <patch>, with the changed paths on stdin. Prints one reason per line.
@@ -17,7 +13,7 @@ static class ValidateChangesUseCase
         var patch = args[2];
 
         // A missing or unreadable patch counts as no change, as the Python script's OSError handler did.
-        var patchBytes = workspace.TryReadBytes(patch) ?? Array.Empty<byte>();
+        var patchBytes = workspace.TryReadBytes(patch) ?? [];
 
         // sys.stdin does not translate newlines in Python (only file reads opened in text mode do), so a "\r" is kept.
         var paths = workspace.ReadStandardInput().Split('\n');

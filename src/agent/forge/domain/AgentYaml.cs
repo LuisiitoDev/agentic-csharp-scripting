@@ -2,9 +2,6 @@
 // which the orchestrator reads the same way (ADR-0034): the two readers must give the same answers, so a plan's scope
 // and task counts are read alike at approval, delivery and model choice. Pure: text in, values out.
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Numerics;
 using System.Text.RegularExpressions;
 
@@ -15,7 +12,7 @@ static class AgentYaml
     // The lines of the first ```yaml fence of a comment body.
     public static List<string> YamlBlock(string body)
     {
-        var output = new List<string>();
+        List<string> output = [];
         bool inside = false;
         foreach (var line in body.Split('\n'))
         {
@@ -87,7 +84,7 @@ static class AgentYaml
     // when the key is there but its value is neither: the caller must treat that as unreadable, never as an empty list.
     public static List<string> YamlList(List<string> lines, string key)
     {
-        var output = new List<string>();
+        List<string> output = [];
         bool inside = false;
         var keyLine = new Regex("^" + Escape(key) + @":(.*)$");
         var item = new Regex("^" + PyCompat.Space + "*-" + PyCompat.Space);
@@ -109,7 +106,7 @@ static class AgentYaml
                 if (rest.StartsWith("[", StringComparison.Ordinal) && rest.EndsWith("]", StringComparison.Ordinal))
                 {
                     var body = PyCompat.Strip(rest.Substring(1, rest.Length - 2));
-                    if (body.Length == 0) return new List<string>();
+                    if (body.Length == 0) return [];
                     return body.Split(',').Select(Scalar).ToList();
                 }
                 return null;

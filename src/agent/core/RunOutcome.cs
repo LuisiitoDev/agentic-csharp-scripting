@@ -8,5 +8,5 @@ class RunOutcome
     public bool Found;                      // false: the agent produced no result at all
     public bool IsError;
     public string Text = "";
-    public JsonObject Summary = new JsonObject();
+    public JsonObject Summary = new();
 }

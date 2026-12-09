@@ -19,13 +19,13 @@ string rawJson = """
 ]
 """;
 
-var jsonOptions = new JsonSerializerOptions
+JsonSerializerOptions jsonOptions = new()
 {
     PropertyNameCaseInsensitive = true,
     WriteIndented = true
 };
 
-List<DeploymentEvent>? events = JsonSerializer.Deserialize<List<DeploymentEvent>>(rawJson, jsonOptions);
+List<DeploymentEvent> events =JsonSerializer.Deserialize<List<DeploymentEvent>>(rawJson, jsonOptions);
 if (events is null)
 {
     Console.Error.WriteLine("Failed to deserialize deployment events.");

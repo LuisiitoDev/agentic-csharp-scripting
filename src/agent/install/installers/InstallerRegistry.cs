@@ -2,14 +2,12 @@
 // Adding an agent means one new file plus one line in Installers below.
 
 
-using System.Collections.Generic;
-using System.Linq;
 
 static class InstallerRegistry
 {
     public const string DefaultAgent = "claude";
 
-    private static readonly AgentInstaller[] Installers = { new ClaudeInstaller(), new CodexInstaller() };
+    private static readonly AgentInstaller[] Installers = [new ClaudeInstaller(), new CodexInstaller()];
 
     // Every name the registry accepts, for error messages.
     public static IEnumerable<string> Names => Installers.Select(i => i.Name);

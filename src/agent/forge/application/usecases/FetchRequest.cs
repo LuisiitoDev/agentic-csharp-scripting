@@ -4,25 +4,13 @@
 // results.md holds only the results of earlier agents: comments by the engine's bot whose first line is
 // `## <Agent> result: <status>`. Everything else is untrusted data and stays in issue.json / pr.json.
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Text.RegularExpressions;
 
-sealed class FetchRequest
+sealed class FetchRequest(IChangeHost host, IWorkspace workspace)
 {
-    static readonly Regex ResultHeading = new Regex("^## (Planner|Developer|QA) result: ", RegexOptions.CultureInvariant);
-    static readonly Regex Repository = new Regex(@"\A[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\z", RegexOptions.CultureInvariant);
-    static readonly Regex Digits = new Regex(@"\A[0-9]+\z", RegexOptions.CultureInvariant);
-
-    readonly IChangeHost host;
-    readonly IWorkspace workspace;
-
-    public FetchRequest(IChangeHost host, IWorkspace workspace)
-    {
-        this.host = host;
-        this.workspace = workspace;
-    }
+    static readonly Regex ResultHeading = new("^## (Planner|Developer|QA) result: ", RegexOptions.CultureInvariant);
+    static readonly Regex Repository = new(@"\A[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\z", RegexOptions.CultureInvariant);
+    static readonly Regex Digits = new(@"\A[0-9]+\z", RegexOptions.CultureInvariant);
 
     // Returns the process exit code. Failures that the Python script reported with exit 1 come back as 1.
     public int Execute(string outDirectory, IDictionary<string, string> env)
@@ -45,7 +33,7 @@ sealed class FetchRequest
         // Text a person wrote is cleaned before an agent reads it: no hidden HTML comments, no invisible characters
         // (ADR-0026).
         var request = Clean(host.Issue(repository, issue));
-        var proposalComments = new List<Comment>();
+        List<Comment> proposalComments = [];
         if (pr.Length > 0)
         {
             var proposal = Clean(host.ChangeProposal(repository, pr));

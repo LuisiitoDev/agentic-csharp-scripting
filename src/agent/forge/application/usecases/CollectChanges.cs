@@ -6,22 +6,11 @@
 //
 // The patch applies with `apply -p2` (its paths are a/<path> and b/<path>). names-out lists the changed paths.
 
-using System.Collections.Generic;
-using System.Linq;
 
-sealed class CollectChanges
+sealed class CollectChanges(IRepository repository, IWorkspace workspace)
 {
     // The metadata directory that is never compared, and never copied.
     const string MetadataDirectory = ".git";
-
-    readonly IRepository repository;
-    readonly IWorkspace workspace;
-
-    public CollectChanges(IRepository repository, IWorkspace workspace)
-    {
-        this.repository = repository;
-        this.workspace = workspace;
-    }
 
     public void Execute(string baseDirectory, string workDirectory, string patchOut, string namesOut)
     {

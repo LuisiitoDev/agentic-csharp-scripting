@@ -21,7 +21,7 @@ async Task<int> RunWorkflowAsync()
         cts.Cancel();
     };
 
-    var items = new[] { "config", "users", "orders", "inventory", "metrics" };
+    string[] items = ["config", "users", "orders", "inventory", "metrics"];
     using var gate = new SemaphoreSlim(initialCount: 2);
 
     async Task<string> ProcessWithRetryAsync(string item, CancellationToken ct)

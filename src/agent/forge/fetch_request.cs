@@ -8,8 +8,6 @@
 // Env: TARGET (owner/name), ISSUE, PR (optional), FORGE_BOT_LOGIN; GH_TOKEN is read by gh (read-only token).
 // Composition root: wires the adapters into the use case and maps its failures to the original exit codes and messages.
 
-using System;
-using System.IO;
 
 var workspace = new FileWorkspace();
 var host = new GitHubCliHost(new ProcessRunner());
@@ -18,7 +16,7 @@ try
 {
     return new FetchRequest(host, workspace).Execute(outDirectory, workspace.EnvironmentVariables());
 }
-catch (Exception e) when (e is ForgeError || e is MissingVariable)
+catch (Exception e) when (e is ForgeError or MissingVariable)
 {
     workspace.WriteError($"::error::{e.Message}\n");
     return 1;

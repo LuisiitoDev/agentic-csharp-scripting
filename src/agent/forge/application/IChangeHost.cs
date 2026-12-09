@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-
 // The host that keeps issues, change proposals (pull requests, on GitHub) and their comments.
 interface IChangeHost
 {

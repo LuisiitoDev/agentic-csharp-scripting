@@ -1,7 +1,6 @@
 // Backend: OpenAI Codex (`codex exec`). Codex has no per-tool allow or deny list, so the runner refuses those settings.
 
 
-using System.Collections.Generic;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
@@ -10,7 +9,7 @@ using System.Text.RegularExpressions;
 // a non-zero exit) was seen in a real run.
 sealed class CodexBackend : AgentBackend
 {
-    private static readonly Regex ModelRegex = new Regex(@"\A[A-Za-z0-9][A-Za-z0-9._:/-]*\z");
+    private static readonly Regex ModelRegex = new(@"\A[A-Za-z0-9][A-Za-z0-9._:/-]*\z");
 
     public override string Name => "codex";
     public override string DisplayName => "Codex";
@@ -19,21 +18,21 @@ sealed class CodexBackend : AgentBackend
 
     // Codex reads CODEX_API_KEY in exec mode (verified: OPENAI_API_KEY is ignored). Both names are secrets, so both are
     // stripped from awf's own environment.
-    public override string[] RequiredVars => new[] { "CODEX_API_KEY" };
-    public override string[] SecretVars => new[] { "CODEX_API_KEY", "OPENAI_API_KEY" };
-    public override string[] Unsupported => new[] { "ALLOWED_TOOLS", "DISALLOWED_TOOLS", "MAX_TURNS" };
+    public override string[] RequiredVars => ["CODEX_API_KEY"];
+    public override string[] SecretVars => ["CODEX_API_KEY", "OPENAI_API_KEY"];
+    public override string[] Unsupported => ["ALLOWED_TOOLS", "DISALLOWED_TOOLS", "MAX_TURNS"];
     // Only the domain default: Codex cannot enforce tool or turn limits, so those must stay empty.
     public override Dictionary<string, string> Defaults =>
-        new Dictionary<string, string> { ["ALLOW_DOMAINS"] = "api.openai.com" };
+        new() { ["ALLOW_DOMAINS"] = "api.openai.com" };
 
     public override List<string> EnvLines(Dictionary<string, string> env) =>
-        new List<string> { $"CODEX_API_KEY={env["CODEX_API_KEY"]}" };
+        [$"CODEX_API_KEY={env["CODEX_API_KEY"]}"];
 
-    public override List<string> Argv(string binary, Dictionary<string, string> env, string resultFile) => new List<string>
-    {
+    public override List<string> Argv(string binary, Dictionary<string, string> env, string resultFile) =>
+    [
         binary, "exec", "--json", "-s", "read-only", "--skip-git-repo-check", "--ephemeral",
         "-m", env["MODEL"], "-o", resultFile, "-",
-    };
+    ];
 
     public override RunOutcome Parse(string stdout, string resultText, int exitCode) =>
         ParseCodex(stdout, resultText, exitCode);
@@ -46,11 +45,11 @@ sealed class CodexBackend : AgentBackend
         {
             if (!line.StartsWith('{')) continue;
             var evt = OutputParsing.ParseObject(line);
-            if (evt != null && OutputParsing.AsString(evt["type"]) == "turn.failed") turnFailed = true;
+            if (evt is not null && OutputParsing.AsString(evt["type"]) == "turn.failed") turnFailed = true;
         }
 
-        if (!turnFailed && exitCode != 0) return new RunOutcome();
-        if (!turnFailed && resultText == null) return new RunOutcome();
+        if (!turnFailed && exitCode != 0) return new();
+        if (!turnFailed && resultText is null) return new();
 
         var outcome = new RunOutcome
         {
@@ -58,7 +57,7 @@ sealed class CodexBackend : AgentBackend
             IsError = turnFailed,
             Text = turnFailed ? "" : resultText,
         };
-        outcome.Summary = new JsonObject
+        outcome.Summary = new()
         {
             ["is_error"] = outcome.IsError,
             ["subtype"] = turnFailed ? "turn.failed" : "success",

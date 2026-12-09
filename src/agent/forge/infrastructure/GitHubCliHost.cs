@@ -2,19 +2,9 @@
 // command names, its field lists, and the shape of its JSON. Each failure keeps the message of the Python helper that
 // ran the command: run() for most commands, gh_json() for the fetch's two views.
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
 
-sealed class GitHubCliHost : IChangeHost
+sealed class GitHubCliHost(IProcessRunner processes) : IChangeHost
 {
-    readonly IProcessRunner processes;
-
-    public GitHubCliHost(IProcessRunner processes)
-    {
-        this.processes = processes;
-    }
-
     public Snapshot Issue(string repository, string number)
     {
         var document = ViewJson(new[]
@@ -46,7 +36,7 @@ sealed class GitHubCliHost : IChangeHost
     public IReadOnlyList<Comment> Comments(string repository, string number)
     {
         var output = Run("api", $"repos/{repository}/issues/{number}/comments", "--paginate", "--jq", ".[]");
-        var items = new List<Comment>();
+        List<Comment> items = [];
         int pos = 0;
         while (true)
         {
@@ -89,13 +79,12 @@ sealed class GitHubCliHost : IChangeHost
     static string Text(JObject raw, string key) => raw.Get(key) as string ?? "";
 
     static IReadOnlyList<Comment> CommentsOf(JObject document, Func<JObject, Comment> map) =>
-        (document.Get("comments") as List<object> ?? new List<object>()).OfType<JObject>().Select(map).ToList();
+        (document.Get("comments") as List<object> ?? []).OfType<JObject>().Select(map).ToList();
 
     // run(): "gh <args> failed (code): stderr", with the first three words of the command.
     string Run(params string[] args)
     {
-        var argv = new List<string> { "gh" };
-        argv.AddRange(args);
+        List<string> argv = ["gh", .. args];
         var result = processes.Run(argv);
         if (result.ExitCode != 0)
         {
@@ -107,8 +96,7 @@ sealed class GitHubCliHost : IChangeHost
     // gh_json(): "gh <first two words> failed: stderr", parsed as JSON.
     JObject ViewJson(string[] args)
     {
-        var argv = new List<string> { "gh" };
-        argv.AddRange(args);
+        List<string> argv = ["gh", .. args];
         var result = processes.Run(argv);
         if (result.ExitCode != 0)
         {

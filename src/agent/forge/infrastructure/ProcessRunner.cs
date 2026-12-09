@@ -1,8 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
-using System.Linq;
 using System.Text;
 
 sealed class ProcessRunner : IProcessRunner
@@ -19,8 +15,8 @@ sealed class ProcessRunner : IProcessRunner
         {
             info.ArgumentList.Add(argument);
         }
-        if (workingDirectory != null) info.WorkingDirectory = workingDirectory;
-        if (env != null)
+        if (workingDirectory is not null) info.WorkingDirectory = workingDirectory;
+        if (env is not null)
         {
             foreach (var pair in env)
             {

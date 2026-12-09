@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Numerics;
 using System.Text.RegularExpressions;
 
@@ -36,7 +33,7 @@ sealed class Contract
         }
         catch (JsonError)
         {
-            return new List<ContractError> { new ContractError("", "invalid-json", "The payload is not valid JSON.") };
+            return [new ContractError("", "invalid-json", "The payload is not valid JSON.")];
         }
 
         if (root is JObject rootObject && rootObject.Has("contractVersion"))
@@ -44,15 +41,15 @@ sealed class Contract
             var version = rootObject["contractVersion"];
             if (!(version is string versionText && versionText == Contracts.SupportedVersion))
             {
-                return new List<ContractError>
-                {
+                return
+                [
                     new ContractError("/contractVersion", "unsupported-version",
-                        $"Contract version {Json.Dumps(version)} is not supported. This reader supports {Contracts.SupportedVersion}.")
-                };
+                        $"Contract version {Json.Dumps(version)} is not supported. This reader supports {Contracts.SupportedVersion}."),
+                ];
             }
         }
 
-        var errors = new List<ContractError>();
+        List<ContractError> errors = [];
         Evaluate(schema, root, "", errors);
         // The same constraint can be reached through allOf and if/then; each distinct reason is reported once, in order.
         return errors.Distinct().ToList();
@@ -161,7 +158,7 @@ sealed class Contract
             case "array": return value is List<object>;
             case "string": return value is string;
             case "boolean": return value is bool;
-            case "null": return value == null;
+            case "null": return value is null;
             case "number": return value is JNumber;
             case "integer":
                 return value is JNumber n && n.IsInteger && n.Integer >= Int64Range.Min && n.Integer <= Int64Range.Max;
@@ -174,8 +171,8 @@ sealed class Contract
     {
         if (expected is bool || actual is bool)
             return expected is bool e && actual is bool a && e == a;
-        if (expected == null || actual == null)
-            return expected == null && actual == null;
+        if (expected is null || actual is null)
+            return expected is null && actual is null;
         if (expected is JNumber en)
             return actual is JNumber an && en.IsInteger == an.IsInteger
                 && (en.IsInteger ? en.Integer == an.Integer : en.Real == an.Real);
@@ -197,7 +194,7 @@ sealed class Contract
     static void Evaluate(JObject schemaObject, object instance, string pointer, List<ContractError> errors)
     {
         var typeName = schemaObject.Get("type") as string;
-        if (typeName != null && !MatchesType(typeName, instance))
+        if (typeName is not null && !MatchesType(typeName, instance))
         {
             errors.Add(new ContractError(pointer, "type", $"Expected a {typeName}."));
             return;
@@ -239,7 +236,7 @@ sealed class Contract
         }
         if (schemaObject.Has("if"))
         {
-            var probe = new List<ContractError>();
+            List<ContractError> probe = [];
             Evaluate((JObject)schemaObject["if"], instance, pointer, probe);
             if (probe.Count == 0 && schemaObject.Has("then"))
             {
@@ -312,7 +309,7 @@ sealed class Contract
             }
         }
         var declared = schemaObject.Get("properties") as JObject;
-        if (declared != null)
+        if (declared is not null)
         {
             foreach (var name in declared.Keys)
             {
@@ -323,7 +320,7 @@ sealed class Contract
         {
             foreach (var name in obj.Keys)
             {
-                if (declared == null || !declared.Has(name))
+                if (declared is null || !declared.Has(name))
                     errors.Add(new ContractError(Child(pointer, name), "additionalProperties", $"Unexpected field '{name}'."));
             }
         }

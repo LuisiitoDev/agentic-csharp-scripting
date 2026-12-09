@@ -1,7 +1,4 @@
-using System;
 using System.Collections.Frozen;
-using System.Collections.Generic;
-using System.Linq;
 
 static class ModelRouter
 {
@@ -85,7 +82,7 @@ static class ModelRouter
         var facts = new RoutingFacts(
             ApplicationTasks: app,
             // Unreadable paths count as sensitive: the larger tier is the safe side.
-            Sensitive: paths == null || TouchesSensitive(paths, Get(env, "FORGE_SENSITIVE_PATHS")),
+            Sensitive: paths is null || TouchesSensitive(paths, Get(env, "FORGE_SENSITIVE_PATHS")),
             Replan: !string.IsNullOrEmpty(pr) && results.Contains("## QA result: changes-requested", StringComparison.Ordinal));
         return strategy.TierFor(facts);
     }

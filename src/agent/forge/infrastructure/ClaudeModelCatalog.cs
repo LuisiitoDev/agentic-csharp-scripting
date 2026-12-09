@@ -1,6 +1,5 @@
 // Infrastructure: the Claude models behind the router's tiers. This is the only place that names a Claude model.
 
-using System;
 
 sealed class ClaudeModelCatalog : IModelCatalog
 {

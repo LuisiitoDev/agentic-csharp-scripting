@@ -1,15 +1,12 @@
 // Infrastructure: the file system, the environment and the standard streams, behind IWorkspace.
 
-using System;
-using System.Collections.Generic;
-using System.IO;
 using System.Text;
 
 sealed class FileWorkspace : IWorkspace
 {
     // Python's "utf-8" codec: strict on reading (an invalid byte is an error), and no byte order mark on writing.
-    static readonly UTF8Encoding StrictUtf8 = new UTF8Encoding(false, true);
-    static readonly UTF8Encoding Utf8WithoutBom = new UTF8Encoding(false, false);
+    static readonly UTF8Encoding StrictUtf8 = new(false, true);
+    static readonly UTF8Encoding Utf8WithoutBom = new(false, false);
 
     public bool FileExists(string path) => File.Exists(path);
 
@@ -25,7 +22,7 @@ sealed class FileWorkspace : IWorkspace
         {
             return ReadText(path);
         }
-        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             return null;
         }
@@ -37,7 +34,7 @@ sealed class FileWorkspace : IWorkspace
         {
             return ReadBytes(path);
         }
-        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             return null;
         }
@@ -77,7 +74,7 @@ sealed class FileWorkspace : IWorkspace
             if (name == excludedName) continue;
             var copy = Path.Combine(destination, name);
             var linkTarget = new FileInfo(entry).LinkTarget;
-            if (linkTarget != null)
+            if (linkTarget is not null)
             {
                 File.CreateSymbolicLink(copy, linkTarget);
             }

@@ -10,9 +10,6 @@
 //
 // Pure: text in, text out.
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Text.RegularExpressions;
 
 static class Guard
@@ -20,11 +17,11 @@ static class Guard
     // Zero-width and bidirectional controls, the BOM, and the Unicode "tag" block (U+E0000-U+E007F, a surrogate pair
     // in UTF-16) that can spell hidden ASCII. Code points as in guard.py: U+200B-U+200F, U+202A-U+202E, U+2060-U+2064,
     // U+2066-U+2069, U+FEFF.
-    static readonly Regex Invisible = new Regex(
+    static readonly Regex Invisible = new(
         "(?:[\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u2069\\uFEFF]|\\uDB40[\\uDC00-\\uDC7F])",
         RegexOptions.CultureInvariant);
 
-    static readonly Regex HtmlComment = new Regex("<!--.*?-->", RegexOptions.Singleline | RegexOptions.CultureInvariant);
+    static readonly Regex HtmlComment = new("<!--.*?-->", RegexOptions.Singleline | RegexOptions.CultureInvariant);
 
     static readonly (string Name, Regex Pattern)[] SecretPatterns =
     {
@@ -36,14 +33,14 @@ static class Guard
         ("a Slack token", new Regex("\\bxox[abprs]-[A-Za-z0-9-]{20,}", RegexOptions.CultureInvariant)),
     };
 
-    static readonly Regex Image = new Regex(@"!\[([^\]]*)\]\([^)]*\)", RegexOptions.CultureInvariant);
+    static readonly Regex Image = new(@"!\[([^\]]*)\]\([^)]*\)", RegexOptions.CultureInvariant);
 
-    static readonly Regex HtmlTag = new Regex(
+    static readonly Regex HtmlTag = new(
         @"</?" + PyCompat.Space + @"*(img|a|iframe|script|style|link|object|embed|svg|video|audio|source|form|input|meta|base)\b[^>]*>",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     // An @ that is not part of a word or code span, and that is followed by a letter or digit: the mention to break.
-    static readonly Regex Mention = new Regex(@"(?<![\w`])@(?=[A-Za-z0-9])", RegexOptions.CultureInvariant);
+    static readonly Regex Mention = new(@"(?<![\w`])@(?=[A-Za-z0-9])", RegexOptions.CultureInvariant);
 
     static readonly Regex[] Risky =
     {
@@ -60,7 +57,7 @@ static class Guard
 
     public static string CleanUntrusted(string text)
     {
-        if (text == null) return null;
+        if (text is null) return null;
         return Invisible.Replace(HtmlComment.Replace(text, ""), "");
     }
 
@@ -84,12 +81,12 @@ static class Guard
     // The kinds of secret found (never the value). `literals` are exact values the engine itself holds.
     public static List<string> FindSecrets(string text, IEnumerable<string> literals = null)
     {
-        var found = new List<string>();
+        List<string> found = [];
         foreach (var (name, pattern) in SecretPatterns)
         {
             if (!string.IsNullOrEmpty(text) && pattern.IsMatch(text) && !found.Contains(name)) found.Add(name);
         }
-        foreach (var value in literals ?? Enumerable.Empty<string>())
+        foreach (var value in literals ?? [])
         {
             if (!string.IsNullOrEmpty(value) && PyCompat.CodePointLength(value) >= 8 && (text ?? "").Contains(value, StringComparison.Ordinal)
                 && !found.Contains("a token the engine holds"))

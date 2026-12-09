@@ -1,7 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -12,10 +9,10 @@ static class ResultBlock
         { "Planner", "planner" }, { "Developer", "developer" }, { "QA", "qa" },
     };
 
-    static readonly Regex Heading = new Regex(
+    static readonly Regex Heading = new(
         "^## (Planner|Developer|QA) result: ([a-z-]+)$", RegexOptions.CultureInvariant);
-    static readonly Regex FenceOpen = new Regex("^(`{3,})(.*)$", RegexOptions.CultureInvariant);
-    static readonly Regex FenceClose = new Regex(@"^(`{3,})" + PyCompat.Space + "*$", RegexOptions.CultureInvariant);
+    static readonly Regex FenceOpen = new("^(`{3,})(.*)$", RegexOptions.CultureInvariant);
+    static readonly Regex FenceClose = new(@"^(`{3,})" + PyCompat.Space + "*$", RegexOptions.CultureInvariant);
 
     // Filled in by the engine, never written by the agent.
     static readonly string[] Completed = { "schema", "agent", "body" };
@@ -33,7 +30,7 @@ static class ResultBlock
     // An unclosed fence is refused: every reader would disagree on where it ends.
     static List<Fence> Fences(List<string> lines)
     {
-        var output = new List<Fence>();
+        List<Fence> output = [];
         int i = 0;
         while (i < lines.Count)
         {
@@ -45,7 +42,7 @@ static class ResultBlock
             }
             int ticks = open.Groups[1].Length;
             string info = PyCompat.Strip(open.Groups[2].Value).ToLowerInvariant();
-            var content = new List<string>();
+            List<string> content = [];
             i++;
             while (i < lines.Count)
             {
@@ -92,7 +89,7 @@ static class ResultBlock
     // The names that appear more than once, with their JSON Pointer-like path (the Python form, leading "/" included).
     static List<string> Duplicates(object value, string where = "")
     {
-        var found = new List<string>();
+        List<string> found = [];
         switch (value)
         {
             case JObject obj:
@@ -111,7 +108,7 @@ static class ResultBlock
     // were refused before this runs. tasks_done and tasks_not_done are not written, and neither is an empty paths list.
     static string Yaml(JObject block)
     {
-        var lines = new List<string> { $"status: {Text(block["status"])}" };
+        List<string> lines = [$"status: {Text(block["status"])}"];
         foreach (var key in new[] { "type", "plan_dir" })
         {
             if (block.Has(key)) lines.Add($"{key}: {Text(block[key])}");
@@ -202,7 +199,7 @@ static class ResultBlock
             foreach (string value in values)
             {
                 var why = UnsafeValue(value);
-                if (why != null) reasons.Add($"a value of '{key}' {why}: {PyCompat.Repr(value)}");
+                if (why is not null) reasons.Add($"a value of '{key}' {why}: {PyCompat.Repr(value)}");
             }
         }
         if (reasons.Count > 0) throw new ResultRejected(reasons);
@@ -211,10 +208,10 @@ static class ResultBlock
         foreach (var key in Order.Where(block.Has)) canonicalObject.Set(key, block[key]);
         var canonical = Json.Dumps(canonicalObject, ",", ":");
 
-        var parts = new List<string>
-        {
+        List<string> parts =
+        [
             lines[0], "", "```yaml", Yaml(block), "```", "", "```json", canonical, "```",
-        };
+        ];
         var neutralBody = neutralize(body);
         return string.Join("\n", parts) + (neutralBody.Length > 0 ? "\n\n" + neutralBody : "") + "\n";
     }

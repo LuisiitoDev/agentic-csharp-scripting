@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-
 // The file system, the environment and the standard streams.
 interface IWorkspace
 {

@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 
 string url = Args.Count > 0 ? Args[0] : "https://httpbin.org/get";
 
-if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) ||
+if (!Uri.TryCreate(url, UriKind.Absolute, out Uri uri) ||
     (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
 {
     Console.Error.WriteLine($"Invalid HTTP/HTTPS URL: {url}");

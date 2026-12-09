@@ -1,7 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using System.Numerics;
 using System.Text;
 
@@ -9,9 +6,9 @@ using System.Text;
 // kept; every repeated name is also recorded in Duplicates, so a reader can refuse it.
 sealed class JObject
 {
-    public readonly List<string> Keys = new List<string>();
-    public readonly List<string> Duplicates = new List<string>();
-    readonly Dictionary<string, object> values = new Dictionary<string, object>(StringComparer.Ordinal);
+    public readonly List<string> Keys = new();
+    public readonly List<string> Duplicates = new();
+    readonly Dictionary<string, object> values = new(StringComparer.Ordinal);
 
     public int Count => Keys.Count;
     public bool Has(string name) => values.ContainsKey(name);

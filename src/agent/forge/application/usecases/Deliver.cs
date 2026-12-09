@@ -4,47 +4,31 @@
 // The agent never writes to the host; this is the only place that does, with a token scoped to the target.
 // Run from the workspace: the target checkout is in target/, and ART is relative to it.
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 
-sealed class Deliver
+sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace workspace, Contract agentResult)
 {
     const int MaxResultBytes = 60000;
     const string EngineEmail = "forge-agent@users.noreply.github.com"; // the identity publish() commits as
     const string PlanningBranchPrefix = "forge/issue-";
 
-    static readonly Dictionary<string, string> Titles = new Dictionary<string, string>
+    static readonly Dictionary<string, string> Titles = new()
     {
         { "planner", "Planner" }, { "developer", "Developer" }, { "qa", "QA" },
     };
 
     static readonly string[] Writers = { "planner", "developer" };
 
-    static readonly Regex Repository = new Regex(@"\A[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\z", RegexOptions.CultureInvariant);
-    static readonly Regex Digits = new Regex(@"\A[0-9]+\z", RegexOptions.CultureInvariant);
-    static readonly Regex HtmlComment = new Regex("<!--.*?-->", RegexOptions.Singleline | RegexOptions.CultureInvariant);
-    static readonly Regex PlanCommitLine = new Regex("^Plan commit: ([0-9a-f]{40})$", RegexOptions.CultureInvariant);
-    static readonly Regex PlanCommitHeader = new Regex(
+    static readonly Regex Repository = new(@"\A[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\z", RegexOptions.CultureInvariant);
+    static readonly Regex Digits = new(@"\A[0-9]+\z", RegexOptions.CultureInvariant);
+    static readonly Regex HtmlComment = new("<!--.*?-->", RegexOptions.Singleline | RegexOptions.CultureInvariant);
+    static readonly Regex PlanCommitLine = new("^Plan commit: ([0-9a-f]{40})$", RegexOptions.CultureInvariant);
+    static readonly Regex PlanCommitHeader = new(
         "^" + PyCompat.Space + "*plan" + PyCompat.Space + "+commit" + PyCompat.Space + "*:",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-    static readonly Regex YamlStatus = new Regex("^status:" + PyCompat.Space + "*(.*)$", RegexOptions.CultureInvariant);
-    static readonly Regex TrailingComment = new Regex(PyCompat.Space + "+#.*$", RegexOptions.CultureInvariant);
-
-    readonly IChangeHost host;
-    readonly IRepository repository;
-    readonly IWorkspace workspace;
-    readonly Contract agentResult;
-
-    public Deliver(IChangeHost host, IRepository repository, IWorkspace workspace, Contract agentResult)
-    {
-        this.host = host;
-        this.repository = repository;
-        this.workspace = workspace;
-        this.agentResult = agentResult;
-    }
+    static readonly Regex YamlStatus = new("^status:" + PyCompat.Space + "*(.*)$", RegexOptions.CultureInvariant);
+    static readonly Regex TrailingComment = new(PyCompat.Space + "+#.*$", RegexOptions.CultureInvariant);
 
     static string Required(IDictionary<string, string> env, string name) =>
         env.TryGetValue(name, out var value) ? value : throw new MissingVariable(name);
@@ -79,7 +63,7 @@ sealed class Deliver
         // HTML comments are removed when published.
         result = HtmlComment.Replace(result, "");
 
-        var literals = new List<string> { ghToken };
+        List<string> literals = [ghToken];
         var leaked = Guard.FindSecrets(result, literals);
         bool patchAllowed;
         if (leaked.Count > 0)
@@ -99,7 +83,7 @@ sealed class Deliver
             // Only the engine writes this line, under the heading, after its own push (ADR-0047 decision 7).
             Log("the result contains a 'Plan commit:' line");
             result = Guard.NeutralizeResult(RejectedResult(title, agent,
-                new[] { "the result contains a 'Plan commit:' line, which only the engine writes" }));
+                ["the result contains a 'Plan commit:' line, which only the engine writes"]));
             patchAllowed = false;
         }
         else if (leaked.Count == 0 && ResultBlock.HasJsonFence(result))
@@ -218,7 +202,7 @@ sealed class Deliver
     string LatestPlan(string target, string issue, string pr, string bot)
     {
         if (bot.Length == 0) return null;
-        var found = new List<Comment>();
+        List<Comment> found = [];
         foreach (var number in new[] { issue, pr }.Where(n => n.Length > 0))
         {
             found.AddRange(host.Comments(target, number).Where(c =>
@@ -233,9 +217,9 @@ sealed class Deliver
     string PlanPaths(string target, string issue, string pr, string bot)
     {
         var body = LatestPlan(target, issue, pr, bot);
-        if (body == null) return "";
+        if (body is null) return "";
         var paths = AgentYaml.YamlList(AgentYaml.YamlBlock(body), "paths");
-        return string.Join("\n", paths ?? new List<string>());
+        return string.Join("\n", paths ?? []);
     }
 
     // ADR-0047 decision 7: the Developer's patch applies only on the plan a human approved. The head of the plan branch must
@@ -243,19 +227,19 @@ sealed class Deliver
     List<string> PlanBindingReasons(string target, string issue, string pr, string reference, string bot)
     {
         var body = LatestPlan(target, issue, pr, bot);
-        if (body == null || reference.Length == 0) return new List<string>();
+        if (body is null || reference.Length == 0) return [];
         var plan = PlanCommitOf(body);
-        if (plan == null)
+        if (plan is null)
         {
             Log("the approved plan names no plan commit (posted before this check): not checked");
-            return new List<string>();
+            return [];
         }
         repository.FetchBranch(reference);
         var head = repository.RemoteHead(reference);
-        if (head == plan) return new List<string>();
+        if (head == plan) return [];
         if (!repository.IsAncestor(plan, head))
         {
-            return new List<string> { $"the plan branch no longer contains the approved plan commit {plan.Substring(0, 12)}" };
+            return [$"the plan branch no longer contains the approved plan commit {plan.Substring(0, 12)}"];
         }
         var others = repository.CommitterAddressesBetween(plan, head)
             .Where(e => e != EngineEmail)
@@ -264,12 +248,12 @@ sealed class Deliver
             .ToList();
         if (others.Count > 0)
         {
-            return new List<string>
-            {
+            return
+            [
                 $"the plan branch has commits after the approved plan commit {plan.Substring(0, 12)} that the engine did not make",
-            };
+            ];
         }
-        return new List<string>();
+        return [];
     }
 
     // ----------------------------------------------------------------------- publishing
@@ -285,7 +269,7 @@ sealed class Deliver
         {
             string branch = $"{PlanningBranchPrefix}{issue}";
             var existing = host.OpenChangeProposalNumber(target, branch);
-            if (existing != null)
+            if (existing is not null)
             {
                 Log($"plan pull request #{existing} already exists: updating its branch (idempotent rerun)");
                 repository.FetchBranch(branch);
@@ -301,7 +285,7 @@ sealed class Deliver
             repository.ApplyPatch(patchAbsolute);
             repository.Commit(message);
             repository.PushHeadTo(branch);
-            if (existing == null)
+            if (existing is null)
             {
                 var issueTitle = PyCompat.FirstCodePoints(host.IssueTitle(target, issue), 200);
                 host.CreateDraftChangeProposal(target, defaultBranch, branch, $"[forge] {issueTitle}",

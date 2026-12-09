@@ -2,19 +2,9 @@
 // is handled here. Each failure keeps the message of the Python helper: run() for the repository commands and the diff's
 // own form for the comparison.
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
 
-sealed class GitCliRepository : IRepository
+sealed class GitCliRepository(IProcessRunner processes) : IRepository
 {
-    readonly IProcessRunner processes;
-
-    public GitCliRepository(IProcessRunner processes)
-    {
-        this.processes = processes;
-    }
-
     public void ConfigureIdentity(string name, string email)
     {
         Run("config", "user.name", name);
@@ -66,11 +56,8 @@ sealed class GitCliRepository : IRepository
     // differ (git implies --exit-code with --no-index).
     ProcessResult Diff(string directory, params string[] options)
     {
-        var argv = new List<string> { "git", "diff", "--no-index" };
-        argv.AddRange(options);
-        argv.Add("a");
-        argv.Add("b");
-        var env = new Dictionary<string, string>
+        List<string> argv = ["git", "diff", "--no-index", .. options, "a", "b"];
+        Dictionary<string, string> env = new()
         {
             ["GIT_CONFIG_GLOBAL"] = "/dev/null",
             ["GIT_CONFIG_SYSTEM"] = "/dev/null",
@@ -99,8 +86,6 @@ sealed class GitCliRepository : IRepository
     // Every repository command runs in the target checkout.
     static List<string> RepositoryArgv(params string[] args)
     {
-        var argv = new List<string> { "git", "-C", "target" };
-        argv.AddRange(args);
-        return argv;
+        return ["git", "-C", "target", .. args];
     }
 }

@@ -1,7 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -14,5 +11,5 @@ class ResultRejected : Exception
         Reasons = reasons;
     }
 
-    public ResultRejected(string reason) : this(new List<string> { reason }) { }
+    public ResultRejected(string reason) : this([reason]) { }
 }
