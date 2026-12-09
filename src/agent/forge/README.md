@@ -28,10 +28,19 @@ model provider, reach the change host, reach package registries, make general ne
 web access and reading the process environment, are withheld from every role. No tool name, host, or permission
 syntax appears in the domain or the application layer. `infrastructure/claude/ClaudeAgentRuntime.cs` translates a policy
 into Claude Code's settings (tools, permission patterns, hosts), and it is the only place those names live.
+`infrastructure/codex/CodexAgentRuntime.cs` refuses every role: Codex has no deny list, so it cannot withhold web access
+or the process environment, and its sandbox is read-only, so it cannot edit files. A refusal is reported as `::error::`
+with exit 1.
+
+## Provider
+
+`FORGE_PROVIDER` picks the provider: `claude` (the default when it is unset or empty) or `codex`. Any other value is
+refused with `::error::` and exit 1. The names and their adapters are in one table, `infrastructure/providers/Providers.cs`,
+which both entry points use. `AGENT` is not the provider: in the forge it names the role.
 
 ## Model tiers
 
-The router picks a tier, not a model: `small`, `medium` or `large`. A pin (`FORGE_MODEL_<ROLE>`) takes one of those tier names. It used to take `haiku`, `sonnet` or `opus`, so any repository variable that still says those will now be refused. The mapping from tier to model is in `infrastructure/claude/ClaudeModelCatalog.cs`, the only file that names a Claude model. Changing provider means writing a new catalog and passing it to `choose_model.cs`.
+The router picks a tier, not a model: `small`, `medium` or `large`. A pin (`FORGE_MODEL_<ROLE>`) takes one of those tier names. It used to take `haiku`, `sonnet` or `opus`, so any repository variable that still says those will now be refused. The mapping from tier to model is in `infrastructure/claude/ClaudeModelCatalog.cs` for Claude, the only file that names a Claude model, and in `infrastructure/codex/CodexModelCatalog.cs` for Codex. The Codex model ids are not set yet, so `choose_model` refuses a Codex tier until they are added. A new provider means one runtime, one catalog, and one line each in `infrastructure/providers/Providers.cs`.
 
 Two things outside this folder must match:
 
@@ -57,6 +66,8 @@ No method or constructor takes more than four parameters. When an input has more
 | `infrastructure/git/` | `GitCliRepository` (implements `IRepository`): git's commands, `a/`/`b/` naming and NUL-separated output. | application, `process/` |
 | `infrastructure/github/` | `GitHubCliHost` (implements `IChangeHost`): the GitHub commands, field lists and JSON shape. | application, `process/` |
 | `infrastructure/claude/` | `ClaudeAgentRuntime` (implements `IAgentRuntime`) and `ClaudeModelCatalog` (implements `IModelCatalog`). The only files that name Claude tools, hosts or models. | application |
+| `infrastructure/codex/` | `CodexAgentRuntime` (refuses every role) and `CodexModelCatalog` (implements `IModelCatalog`; ids not yet set). The only files that name Codex. | domain, application |
+| `infrastructure/providers/` | `Providers`: the `FORGE_PROVIDER` names mapped to their runtime and catalog. The only file that lists providers. | application, `claude/`, `codex/` |
 | `infrastructure/filesystem/` | `FileWorkspace` (implements `IWorkspace`): file system, environment, standard streams. | application |
 | `schemas/` | The two engine contracts (`agent-result.v1`, `change-set.v1`), copied from `src/AgenticForge.Domain/Contracts/Schemas`. | — |
 | `*.cs` (this folder) | One thin composition root per Python entry point. Each one includes the three layer folders with `#:include` globs (`domain/**/*.cs`, `application/**/*.cs`, `infrastructure/**/*.cs`), so no file lists them by hand and new subfolders need no registration. | all |

@@ -15,7 +15,17 @@ static class ConfigureAgentUseCase
             return 1;
         }
 
-        var settings = runtime.Settings(policy);
+        RuntimeSettings settings;
+        try
+        {
+            settings = runtime.Settings(policy);
+        }
+        catch (Unsupported e)
+        {
+            workspace.WriteOut($"::error::{e.Message}\n");
+            return 1;
+        }
+
         var lines = string.Concat(
             $"tools={string.Join(",", settings.Tools)}\n",
             $"disallowed={string.Join(",", settings.Disallowed)}\n",

@@ -1,4 +1,4 @@
-// Use case: the delivery job of a Claude agent. It validates the result and the changes, publishes them, and posts the
+// Use case: the delivery job of an agent. It validates the result and the changes, publishes them, and posts the
 // result. Port of .github/forge/claude/deliver.py.
 //
 // The agent never writes to the host; this is the only place that does, with a token scoped to the target.

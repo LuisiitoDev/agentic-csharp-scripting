@@ -22,7 +22,18 @@ static class ChooseModelUseCase
             return 1;
         }
 
-        var lines = $"level={ModelRouter.NameOf(tier)}\nmodel={catalog.ModelIdFor(tier)}\n";
+        string model;
+        try
+        {
+            model = catalog.ModelIdFor(tier);
+        }
+        catch (Unsupported e)
+        {
+            workspace.WriteOut($"::error::{e.Message}\n");
+            return 1;
+        }
+
+        var lines = $"level={ModelRouter.NameOf(tier)}\nmodel={model}\n";
         var output = EnvVars.Optional(env, "GITHUB_OUTPUT");
         if (output.Length > 0) workspace.AppendText(output, lines);
         workspace.WriteOut(lines);
