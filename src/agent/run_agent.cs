@@ -95,6 +95,15 @@ void WritePrivateFile(string path, string text, UnixFileMode mode)
     File.WriteAllText(path, text);
 }
 
+// The last lines of a stream, for the job log when the agent left no result. Each line is cut, so a long one cannot flood it.
+void PrintTail(string label, string text, int lines)
+{
+    var tail = text.Replace("\r", "").TrimEnd('\n').Split('\n').TakeLast(lines)
+        .Select(line => line.Length > 300 ? line[..300] : line);
+    Console.WriteLine($"--- {label} (last {lines} lines)");
+    Console.WriteLine(string.Join("\n", tail));
+}
+
 // Counts only: how many connections the firewall allowed and denied. No host name or address is printed, so the
 // job log shows nothing about what the agent talked to.
 string FirewallSummary(string accessLog)
@@ -253,8 +262,8 @@ int Run(Dictionary<string, string> sourceEnv)
     var displayName = backend.DisplayName;
     if (!outcome.Found)
     {
-        var tail = stderr.Replace("\r", "").TrimEnd('\n').Split('\n').TakeLast(20);
-        Console.WriteLine(string.Join("\n", tail));
+        PrintTail("stdout", stdout, 20);
+        PrintTail("stderr", stderr, 80);
         return Fail($"{displayName} produced no result line");
     }
 
