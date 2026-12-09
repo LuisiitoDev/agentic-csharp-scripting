@@ -8,7 +8,7 @@ using System.Text.RegularExpressions;
 
 sealed class FetchRequest(IChangeHost host, IWorkspace workspace)
 {
-    static readonly Regex ResultHeading = new("^## (Planner|Developer|QA) result: ", RegexOptions.CultureInvariant);
+    static readonly Regex ResultHeading = new($"^## ({Roles.HeadingAlternation}) result: ", RegexOptions.CultureInvariant);
     static readonly Regex Repository = new(@"\A[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\z", RegexOptions.CultureInvariant);
     static readonly Regex Digits = new(@"\A[0-9]+\z", RegexOptions.CultureInvariant);
 

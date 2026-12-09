@@ -3,8 +3,8 @@ static class BuildPromptUseCase
     // Usage: build_prompt <planner|developer|qa>. Prints the prompt to stdout.
     public static int Execute(IList<string> args, IDictionary<string, string> env, IWorkspace workspace)
     {
-        var agents = string.Join("|", PromptBuilder.Titles.Keys);
-        if (args.Count != 1 || !PromptBuilder.Titles.ContainsKey(args[0]))
+        var agents = string.Join("|", Roles.All);
+        if (args.Count != 1 || !Roles.Headings.ContainsKey(args[0]))
         {
             workspace.WriteError($"usage: build_prompt.py <{agents}>\n");
             return 1;

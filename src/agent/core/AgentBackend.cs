@@ -1,7 +1,16 @@
 // Core: the strategy contract. Each agent CLI is one subclass of AgentBackend. The runner depends only on this type.
 
-
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+
+// The outcome of one agent run, as the runner needs it. Knows nothing about any agent CLI.
+class RunOutcome
+{
+    public bool Found;                      // false: the agent produced no result at all
+    public bool IsError;
+    public string Text = "";
+    public JsonObject Summary = new();
+}
 
 // Everything the runner needs to know about one agent CLI.
 abstract class AgentBackend

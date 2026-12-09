@@ -2,15 +2,17 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
+sealed class Fence
+{
+    public string Info;
+    public List<string> Content;
+    public int After;
+}
+
 static class ResultBlock
 {
-    static readonly Dictionary<string, string> Titles = new Dictionary<string, string>
-    {
-        { "Planner", "planner" }, { "Developer", "developer" }, { "QA", "qa" },
-    };
-
     static readonly Regex Heading = new(
-        "^## (Planner|Developer|QA) result: ([a-z-]+)$", RegexOptions.CultureInvariant);
+        $"^## ({Roles.HeadingAlternation}) result: ([a-z-]+)$", RegexOptions.CultureInvariant);
     static readonly Regex FenceOpen = new("^(`{3,})(.*)$", RegexOptions.CultureInvariant);
     static readonly Regex FenceClose = new(@"^(`{3,})" + PyCompat.Space + "*$", RegexOptions.CultureInvariant);
 
@@ -149,7 +151,7 @@ static class ResultBlock
         var lines = result.Split('\n').ToList();
         var heading = Heading.Match(lines[0]);
         if (!heading.Success) throw new ResultRejected("the result does not start with a result heading");
-        if (Titles[heading.Groups[1].Value] != agent)
+        if (Roles.RolesByHeading[heading.Groups[1].Value] != agent)
         {
             throw new ResultRejected(
                 $"the heading names the {heading.Groups[1].Value} role but the {agent} agent was dispatched");

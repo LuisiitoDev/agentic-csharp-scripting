@@ -23,15 +23,15 @@ The engine has three agents: `planner`, `developer` and `qa`. The BA agent is go
 
 ## Agent policy
 
-A role's policy is stated as capabilities in `domain/AgentPolicy.cs`: read files, edit files, run commands, reach the
+A role's policy is stated as capabilities in one table in `domain/policy/AgentPolicy.cs`, keyed by the role names in `domain/roles/Roles.cs` and read through `AgentPolicy.For`: read files, edit files, run commands, reach the
 model provider, reach the change host, reach package registries, make general network calls. Two capabilities,
 web access and reading the process environment, are withheld from every role. No tool name, host, or permission
-syntax appears in the domain or the application layer. `infrastructure/ClaudeAgentRuntime.cs` translates a policy
+syntax appears in the domain or the application layer. `infrastructure/claude/ClaudeAgentRuntime.cs` translates a policy
 into Claude Code's settings (tools, permission patterns, hosts), and it is the only place those names live.
 
 ## Model tiers
 
-The router picks a tier, not a model: `small`, `medium` or `large`. A pin (`FORGE_MODEL_<ROLE>`) takes one of those tier names. It used to take `haiku`, `sonnet` or `opus`, so any repository variable that still says those will now be refused. The mapping from tier to model is in `infrastructure/ClaudeModelCatalog.cs`, the only file that names a Claude model. Changing provider means writing a new catalog and passing it to `choose_model.cs`.
+The router picks a tier, not a model: `small`, `medium` or `large`. A pin (`FORGE_MODEL_<ROLE>`) takes one of those tier names. It used to take `haiku`, `sonnet` or `opus`, so any repository variable that still says those will now be refused. The mapping from tier to model is in `infrastructure/claude/ClaudeModelCatalog.cs`, the only file that names a Claude model. Changing provider means writing a new catalog and passing it to `choose_model.cs`.
 
 Two things outside this folder must match:
 
@@ -42,16 +42,22 @@ Two things outside this folder must match:
 
 ## Layers (dependencies point inward)
 
-One type per file. Each file is named after the type it declares, and an interface, a record, an enum, or an exception gets its own file.
-
+Files group related types together: a port sits with the records it returns, an enum with the table that uses it, and each folder holds the types of one concern. A file may hold several types when they belong together, such as an interface with its records or a set of exceptions. Each layer folder is grouped by concern. The grouping is only a folder name: everything compiles into one global namespace.
 
 | Folder | Contents | Depends on |
 | :--- | :--- | :--- |
-| `domain/` | Pure rules: JSON reader and writer (`Json`), contract validator (`Contracts`), result-YAML reader (`AgentYaml`), prompt-injection guards (`Guard`), change validation (`ChangeValidation`), result block rebuild (`ResultBlock`), model router (`ModelRouter`), per-agent policy (`AgentPolicy`), prompt builder (`PromptBuilder`), Python text helpers (`PyCompat`), failure types (`Errors`). No IO. | nothing |
-| `application/` | The engine's own terms (`Comment`, `Snapshot`, `ProposalHead`, `RuntimeSettings`), the ports (`IChangeHost`, `IRepository`, `IWorkspace`, `IAgentRuntime`, `IModelCatalog`), named by what they do (`DefaultBranch`, `PostComment`, `ComparePatch`, ...), and the use cases: `FetchRequest`, `CollectChanges`, `Deliver`, and the four small ones in `AgentUseCases`. Use cases never see a command, a flag, or a field of a host's JSON. | domain |
-| `infrastructure/` | Adapters: `ProcessRunner` (and its `IProcessRunner` port), `GitHubCliHost` (the change host on GitHub: its commands, field lists and JSON shape), `GitCliRepository` (the local repository and the tree comparison: git's commands, `a/`/`b/` naming and NUL-separated output), and `FileWorkspace` (file system, environment, standard streams). | application |
+| `domain/` | Pure rules, no IO. `json/` (`Json`, `JObject`, `JNumber`), `contracts/` (`Contract` with `ContractError`, `Contracts`, `ResultBlock` with `Fence`, `AgentYaml`), `safety/` (`Guard`, `ChangeValidation`), `routing/` (`ModelRouter` with the routing facts and tier strategies), `policy/` (`AgentPolicy` with `Capability` and the role table), `roles/` (`Roles`, the role names), `prompts/` (`PromptBuilder`), `text/` (`PyCompat`), `errors/` (`Errors.cs`, the failure types). | nothing |
+| `application/ports/` | The ports the use cases need, each file with the records it returns: `IChangeHost` (with `Comment`, `Snapshot`, `ProposalHead`), `IRepository`, `IWorkspace`, `IAgentRuntime` (with `RuntimeSettings`), `IModelCatalog`. Each is named by what it does (`DefaultBranch`, `PostComment`, `ComparePatch`, ...). | domain |
+| `application/usecases/` | The use cases: `FetchRequest`, `CollectChanges`, `Deliver`, and the `*UseCase` classes for configure, choose-model, build-prompt and validate-changes. Use cases never see a command, a flag, or a field of a host's JSON. | domain, ports |
+| `infrastructure/process/` | `ProcessRunner.cs`: the `IProcessRunner` port, its `ProcessResult`, and the implementation. Runs commands without a shell. | domain |
+| `infrastructure/git/` | `GitCliRepository` (implements `IRepository`): git's commands, `a/`/`b/` naming and NUL-separated output. | application, `process/` |
+| `infrastructure/github/` | `GitHubCliHost` (implements `IChangeHost`): the GitHub commands, field lists and JSON shape. | application, `process/` |
+| `infrastructure/claude/` | `ClaudeAgentRuntime` (implements `IAgentRuntime`) and `ClaudeModelCatalog` (implements `IModelCatalog`). The only files that name Claude tools, hosts or models. | application |
+| `infrastructure/filesystem/` | `FileWorkspace` (implements `IWorkspace`): file system, environment, standard streams. | application |
 | `schemas/` | The two engine contracts (`agent-result.v1`, `change-set.v1`), copied from `src/AgenticForge.Domain/Contracts/Schemas`. | — |
-| `*.cs` (this folder) | One thin composition root per Python entry point. Each one includes the three layer folders with `#:include` globs (`domain/**/*.cs`, `application/**/*.cs`, `infrastructure/**/*.cs`), so no file lists them by hand. | all |
+| `*.cs` (this folder) | One thin composition root per Python entry point. Each one includes the three layer folders with `#:include` globs (`domain/**/*.cs`, `application/**/*.cs`, `infrastructure/**/*.cs`), so no file lists them by hand and new subfolders need no registration. | all |
+
+The compiler does not enforce the layers, so check them by hand: `domain/` must not name a type from `application/` or `infrastructure/`, and `application/` must not name a type from `infrastructure/`.
 
 Library-only Python modules (`guard.py`, `result_block.py`, `contract.py`) have no entry script: they are domain code.
 

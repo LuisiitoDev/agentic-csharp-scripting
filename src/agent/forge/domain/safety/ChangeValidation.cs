@@ -57,12 +57,12 @@ static class ChangeValidation
                 reasons.Add($"touches .github: {p}");
                 continue;
             }
-            if (agent == "planner")
+            if (agent == Roles.Planner)
             {
                 if (!p.StartsWith($".forge/requests/{issue}/", StringComparison.Ordinal))
                     reasons.Add($"outside .forge/requests/{issue}/: {p}");
             }
-            else if (agent == "developer")
+            else if (agent == Roles.Developer)
             {
                 if (p == ".forge" || p.StartsWith(".forge/", StringComparison.Ordinal))
                     reasons.Add($"touches .forge: {p}");

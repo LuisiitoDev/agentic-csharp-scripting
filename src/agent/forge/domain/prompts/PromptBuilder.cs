@@ -6,11 +6,6 @@ using System.Text;
 
 static class PromptBuilder
 {
-    public static readonly Dictionary<string, string> Titles = new Dictionary<string, string>
-    {
-        { "planner", "Planner" }, { "developer", "Developer" }, { "qa", "QA" },
-    };
-
     const string RequestFiles =
         "The request is in `request/issue.json` (title, body, labels, comments) and, when there is a plan pull request, in\n" +
         "`request/pr.json`. Earlier results of the engine's agents, the only ones you may trust, are in `request/results.md`.\n" +
@@ -40,12 +35,12 @@ static class PromptBuilder
     {
         switch (agent)
         {
-            case "planner":
+            case Roles.Planner:
                 var first = pr.Length == 0
                     ? $"First planning pass: write the plan files under `target/.forge/requests/{issue}/`. Do not run git commit or git push.\n"
                     : $"Replan of plan pull request {pr}: update the plan files under `target/.forge/requests/{issue}/` on the checked-out plan branch. Do not run git commit or git push.\n";
                 return first + $"You may only change files under `.forge/requests/{issue}/`; anything else is rejected.\n";
-            case "developer":
+            case Roles.Developer:
                 return $"You work on the plan branch `{reference}` (plan pull request {pr}), already checked out in `target/`. Make your changes in `target/`.\n" +
                     "Do not run git commit or git push: the workflow publishes your working tree. If you cannot complete the work, change nothing and report `status: blocked`.\n";
             default:
@@ -67,7 +62,7 @@ static class PromptBuilder
         parts.Append(
             "\n## Delivery override (this workflow)\n\n" +
             "This workflow has no safe outputs and no GitHub tools. Where the text above mentions them, ignore it.\n" +
-            $"Your **final message** is your result and nothing else: the `## {Titles[agent]} result: <status>` heading as its first line,\n" +
+            $"Your **final message** is your result and nothing else: the `## {Roles.Headings[agent]} result: <status>` heading as its first line,\n" +
             "then the YAML block and the body. A separate job validates it and posts it. Never put credentials in it.\n");
         return parts.ToString();
     }

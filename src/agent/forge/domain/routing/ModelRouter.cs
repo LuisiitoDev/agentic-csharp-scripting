@@ -1,5 +1,20 @@
 using System.Collections.Frozen;
 
+// The engine's facts about one routing decision. Nothing here comes from the request author's text.
+sealed record RoutingFacts(long ApplicationTasks, bool Sensitive, bool Replan);
+
+// How a role picks its tier from the facts.
+interface ITierStrategy
+{
+    string TierFor(RoutingFacts facts);
+}
+
+// The base tier, moved up to `Escalated` when the condition holds.
+sealed record EscalateWhen(string Base, string Escalated, Func<RoutingFacts, bool> Condition) : ITierStrategy
+{
+    public string TierFor(RoutingFacts facts) => Condition(facts) ? Escalated : Base;
+}
+
 static class ModelRouter
 {
     // The tiers, smallest first. A pin (FORGE_MODEL_<ROLE>) must name one of them.
@@ -14,18 +29,18 @@ static class ModelRouter
     // One strategy per role. A role not listed here is unknown.
     static readonly FrozenDictionary<string, ITierStrategy> Strategies = new Dictionary<string, ITierStrategy>
     {
-        ["planner"] = new EscalateWhen(Medium, Large, facts => facts.Replan),
-        ["developer"] = new EscalateWhen(Medium, Large,
+        [Roles.Planner] = new EscalateWhen(Medium, Large, facts => facts.Replan),
+        [Roles.Developer] = new EscalateWhen(Medium, Large,
             facts => facts.ApplicationTasks >= DeveloperAppTasksForLarge || facts.Sensitive || facts.Replan),
-        ["qa"] = new EscalateWhen(Medium, Large, facts => facts.Sensitive),
+        [Roles.Qa] = new EscalateWhen(Medium, Large, facts => facts.Sensitive),
     }.ToFrozenDictionary();
 
     public static bool IsTier(string tier) => Tiers.Contains(tier);
 
-    // The text after the last "## Planner result:" heading, or "" when there is none.
+    // The text after the last Planner result heading, or "" when there is none.
     static string LastPlannerSection(string results)
     {
-        const string marker = "## Planner result:";
+        string marker = Roles.ResultHeading(Roles.Planner);
         int at = results.LastIndexOf(marker, StringComparison.Ordinal);
         return at < 0 ? "" : results.Substring(at + marker.Length);
     }
@@ -83,7 +98,7 @@ static class ModelRouter
             ApplicationTasks: app,
             // Unreadable paths count as sensitive: the larger tier is the safe side.
             Sensitive: paths is null || TouchesSensitive(paths, Get(env, "FORGE_SENSITIVE_PATHS")),
-            Replan: !string.IsNullOrEmpty(pr) && results.Contains("## QA result: changes-requested", StringComparison.Ordinal));
+            Replan: !string.IsNullOrEmpty(pr) && results.Contains($"{Roles.ResultHeading(Roles.Qa)} changes-requested", StringComparison.Ordinal));
         return strategy.TierFor(facts);
     }
 

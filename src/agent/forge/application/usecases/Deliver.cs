@@ -13,12 +13,7 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
     const string EngineEmail = "forge-agent@users.noreply.github.com"; // the identity publish() commits as
     const string PlanningBranchPrefix = "forge/issue-";
 
-    static readonly Dictionary<string, string> Titles = new()
-    {
-        { "planner", "Planner" }, { "developer", "Developer" }, { "qa", "QA" },
-    };
-
-    static readonly string[] Writers = { "planner", "developer" };
+    static readonly string[] Writers = { Roles.Planner, Roles.Developer };
 
     static readonly Regex Repository = new(@"\A[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\z", RegexOptions.CultureInvariant);
     static readonly Regex Digits = new(@"\A[0-9]+\z", RegexOptions.CultureInvariant);
@@ -47,11 +42,11 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
         string bot = Optional(env, "FORGE_BOT_LOGIN");
         string ghToken = Optional(env, "GH_TOKEN");
 
-        if (!Titles.ContainsKey(agent)) throw new Refused("unknown agent");
+        if (!Roles.Headings.ContainsKey(agent)) throw new Refused("unknown agent");
         bool inputsOk = Repository.IsMatch(target) && Digits.IsMatch(issue) && Digits.IsMatch(thread);
         if (!inputsOk || (pr.Length > 0 && !Digits.IsMatch(pr))) throw new Refused("bad inputs");
 
-        string title = Titles[agent];
+        string title = Roles.Headings[agent];
         string resultPath = $"{art}/result.md";
         string result = workspace.ReadText(resultPath);
         if (!new Regex($"\\A## {title} result: [a-z-]+\\z", RegexOptions.CultureInvariant)
@@ -113,11 +108,11 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
         if (Array.IndexOf(Writers, agent) >= 0 && hasPatch && status != "blocked" && patchAllowed)
         {
             var defaultBranch = host.DefaultBranch(target);
-            var allowed = agent == "developer" ? PlanPaths(target, issue, pr, bot) : "";
+            var allowed = agent == Roles.Developer ? PlanPaths(target, issue, pr, bot) : "";
             var names = workspace.ReadText($"{art}/names.txt").Split('\n').ToList();
             var patchBytes = workspace.ReadBytes(patch);
             var reasons = ChangeValidation.Validate(agent, issue, names, allowed, patchBytes, literals);
-            if (reasons.Count == 0 && agent == "developer")
+            if (reasons.Count == 0 && agent == Roles.Developer)
             {
                 reasons = PlanBindingReasons(target, issue, pr, reference, bot);
             }
@@ -206,7 +201,7 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
         foreach (var number in new[] { issue, pr }.Where(n => n.Length > 0))
         {
             found.AddRange(host.Comments(target, number).Where(c =>
-                c.AuthorLogin == bot && c.Body.StartsWith("## Planner result:", StringComparison.Ordinal)));
+                c.AuthorLogin == bot && c.Body.StartsWith(Roles.ResultHeading(Roles.Planner), StringComparison.Ordinal)));
         }
         if (found.Count == 0) return null;
         return found.OrderBy(c => c.CreatedAt, StringComparer.Ordinal).Last().Body;
@@ -265,7 +260,7 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
         string message = $"[forge] {agent} changes for #{issue}";
         string patchAbsolute = workspace.AbsolutePath(patch);
 
-        if (agent == "planner" && pr.Length == 0)
+        if (agent == Roles.Planner && pr.Length == 0)
         {
             string branch = $"{PlanningBranchPrefix}{issue}";
             var existing = host.OpenChangeProposalNumber(target, branch);
