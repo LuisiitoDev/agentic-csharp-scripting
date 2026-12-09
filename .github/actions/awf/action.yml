@@ -91,6 +91,10 @@ runs:
         ACTION_PATH: ${{ github.action_path }}
         DOTNET_NOLOGO: "1"
         DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1"
+        # AWF refuses to start the agent while a .NET debug or diagnostic socket is visible on the host. Turn the
+        # sockets off for this step, and stop the build servers that earlier dotnet steps left running.
+        DOTNET_EnableDiagnostics: "0"
       run: |
+        dotnet build-server shutdown > /dev/null 2>&1 || true
         script="$(realpath "$ACTION_PATH/../../../src/agent/run_agent.cs")"
         dotnet run --file "$script"
