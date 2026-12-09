@@ -21,7 +21,10 @@ static class Guard
         "(?:[\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u2069\\uFEFF]|\\uDB40[\\uDC00-\\uDC7F])",
         RegexOptions.CultureInvariant);
 
-    static readonly Regex HtmlComment = new("<!--.*?-->", RegexOptions.Singleline | RegexOptions.CultureInvariant);
+    // NonBacktracking: the backtracking engine rescans to the end of the text for every unclosed "<!--", which is
+    // quadratic on agent-written text. The match results are the same (checked against the backtracking patterns).
+    static readonly Regex HtmlComment = new("<!--.*?-->",
+        RegexOptions.Singleline | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
 
     static readonly (string Name, Regex Pattern)[] SecretPatterns =
     {
@@ -33,7 +36,9 @@ static class Guard
         ("a Slack token", new Regex("\\bxox[abprs]-[A-Za-z0-9-]{20,}", RegexOptions.CultureInvariant)),
     };
 
-    static readonly Regex Image = new(@"!\[([^\]]*)\]\([^)]*\)", RegexOptions.CultureInvariant);
+    // NonBacktracking for the same reason as HtmlComment: an unclosed "![" rescans to the end of the text.
+    static readonly Regex Image = new(@"!\[([^\]]*)\]\([^)]*\)",
+        RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
 
     static readonly Regex HtmlTag = new(
         @"</?" + PyCompat.Space + @"*(img|a|iframe|script|style|link|object|embed|svg|video|audio|source|form|input|meta|base)\b[^>]*>",
