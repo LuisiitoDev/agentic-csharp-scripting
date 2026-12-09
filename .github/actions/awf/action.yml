@@ -53,9 +53,9 @@ runs:
         package-manager-cache: false
 
     - name: Setup AWF
-      uses: github/gh-aw-firewall@d9272015d8523b4c9cf3b00ce26b507046cbf1a3 # v0.29.11
+      uses: github/gh-aw-firewall@94a7b17d054a8114d406fdc9fc701424084e57ed # v0.29.24
       with:
-        version: v0.29.11
+        version: v0.29.24
 
     - name: Setup .NET
       uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -91,10 +91,6 @@ runs:
         ACTION_PATH: ${{ github.action_path }}
         DOTNET_NOLOGO: "1"
         DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1"
-        # AWF refuses to start the agent while a .NET debug or diagnostic socket is visible on the host. Turn the
-        # sockets off for this step, and stop the build servers that earlier dotnet steps left running.
-        DOTNET_EnableDiagnostics: "0"
       run: |
-        dotnet build-server shutdown > /dev/null 2>&1 || true
         script="$(realpath "$ACTION_PATH/../../../src/agent/run_agent.cs")"
         dotnet run --file "$script"
