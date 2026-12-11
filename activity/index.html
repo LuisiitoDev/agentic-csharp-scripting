@@ -438,13 +438,13 @@
     // Robots: the entry workflows
     { id: "wf_planner", art: "robot", kind: "Workflow", label: "forge-planner", x: 330, y: 230, ly: 84, agents: ["planner"], live: "planner",
       src: ".github/workflows/forge-planner-claude.yml",
-      desc: "Entry workflow for the Planner. Writes the plan under .forge/requests and opens the draft plan pull request." },
+      desc: "Entry workflow for the Planner. Writes the plan under .forge/requests and opens the draft plan pull request. Policy: 40 turns, edits files, runs commands, reaches the model provider, reads and writes memory." },
     { id: "wf_developer", art: "robot", kind: "Workflow", label: "forge-developer", x: 420, y: 720, ly: 84, agents: ["developer"], live: "developer",
       src: ".github/workflows/forge-developer-claude.yml",
-      desc: "Entry workflow for the Developer. Starts only after a person approves the plan. Its changes are checked against the plan's paths before they reach the plan branch." },
+      desc: "Entry workflow for the Developer. Starts only after a person approves the plan. Its changes are checked against the plan's paths before they reach the plan branch. Policy: 60 turns, edits files, runs commands, reaches the model provider and package registries, reads memory but cannot write it." },
     { id: "wf_qa", art: "robot", kind: "Workflow", label: "forge-qa", x: 1200, y: 740, ly: 84, agents: ["qa"], live: "qa",
       src: ".github/workflows/forge-qa-claude.yml",
-      desc: "Entry workflow for QA. Checks the Developer's change against the approved plan and the acceptance criteria. It reports a verdict; it never approves." },
+      desc: "Entry workflow for QA. Checks the Developer's change against the approved plan and the acceptance criteria. It reports a verdict; it never approves. Policy: 40 turns, changes no files, runs commands, reaches the model provider, GitHub, package registries and general network calls, reads and writes memory." },
 
     // The agent job and the runtime
     { id: "agent_job", art: "box", kind: "Job", label: "forge-agent", x: 580, y: 200, ly: 128, agents: ["shared"], flow: true,
@@ -481,6 +481,16 @@
       fixed: ["idle", "sealed in cache"],
       src: "src/agent/forge/application/usecases/SealMemoryUseCase.cs",
       desc: "Notes about the target repository, encrypted before they reach the cache. The Developer reads them; the Planner and QA may write." },
+
+    // MCP servers and skills: what the agents can plug into
+    { id: "mcp", art: "plug", kind: "MCP server", label: "MCP · memory", x: 1400, y: 300, ly: 64, agents: ["shared"],
+      fixed: ["idle", "on with FORGE_MEMORY"],
+      src: "src/agent/forge/infrastructure/claude/McpServers.cs · domain/policy/AgentPolicy.cs · ConfigureAgentUseCase.cs",
+      desc: "The only MCP server the engine declares: @modelcontextprotocol/server-memory@2.2.1 (mcp-server-memory), pinned. It starts only when FORGE_MEMORY=true sets its file. Read tools (read_graph, search_nodes, open_nodes) go to the Planner, Developer and QA; write tools (create_entities, create_relations, add_observations and the three delete tools) to the Planner and QA only. Claude Code runs with --strict-mcp-config, so an MCP config in the target never loads, and the server starts under env -i with only PATH, HOME and its own variables. Adding a server is one entry in McpServers.cs plus a capability in AgentPolicy.cs." },
+    { id: "skills", art: "book", kind: "Skills", label: "Skills", x: 190, y: 700, ly: 64, agents: ["shared"],
+      fixed: ["idle", "none loaded"],
+      src: "src/agent/forge/application/usecases/BuildPromptUseCase.cs · .github/forge/agents/*.md",
+      desc: "The agents load no skills. build_prompt joins the runtime context (.github/forge/runtime/context.md) and the role's spec, nothing else. Self-generated skills and the Skilltron agent (ADR-0050) are in agentic-forge and are not ported here. The repository's own .claude/skills/csharp-scripting is for Claude Code sessions that work on this repository, not for the forge agents." },
 
     // Guardrails: a lamp per rule (passed = teal, blocked = red with a barrier)
     { id: "g_label", art: "signal", kind: "Guardrail", label: "Label check", x: 500, y: 470, ly: 60, agents: ["shared"], guard: true,
@@ -525,6 +535,8 @@
     { id: "e_results", from: "deliver_job",  to: "results",      label: "post result",          flow: true,      agents: ["shared"] },
     { id: "e_read",    from: "results",      to: "orchestrator", label: "reads trusted result", fixed: ["done"],  agents: ["shared"], c: [1190, 680] },
     { id: "e_mem",     from: "agent_job",    to: "memory",       label: "memory",               fixed: ["idle"],  agents: ["shared"], c: [1000, 40] },
+    { id: "e_mcp",     from: "run_agent",    to: "mcp",          label: "MCP config",           fixed: ["idle"],  agents: ["shared"], c: [1100, 260] },
+    { id: "e_mcp_mem", from: "mcp",          to: "memory",       label: "graph file",           fixed: ["idle"],  agents: ["shared"] },
     { id: "e_merge",   from: "approver",     to: "plan_pr",      label: "merges",               fixed: ["idle"],  agents: ["shared"] }
   ];
 
@@ -643,6 +655,22 @@
     el("polygon", { points: "-72,-6 0,32 0,72 -72,34", fill: "#122036", stroke: c, "stroke-width": 2, "stroke-opacity": 0.8 }, g);
     el("polygon", { points: "0,32 72,-6 72,34 0,72", fill: "#0E1A2E", stroke: c, "stroke-width": 2, "stroke-opacity": 0.8 }, g);
   }
+  function plug(g, muted) {
+    var c = muted ? "#5B7083" : "#2DD4BF";
+    el("ellipse", { cx: 0, cy: 40, rx: 44, ry: 11, fill: c, "fill-opacity": 0.2 }, g);
+    el("line", { x1: -12, y1: -26, x2: -12, y2: -40, stroke: c, "stroke-width": 4, "stroke-linecap": "round" }, g);
+    el("line", { x1: 12, y1: -26, x2: 12, y2: -40, stroke: c, "stroke-width": 4, "stroke-linecap": "round" }, g);
+    el("rect", { x: -30, y: -26, width: 60, height: 46, rx: 10, fill: "#17233A", stroke: c, "stroke-width": 2 }, g);
+    el("text", { x: 0, y: 4, "text-anchor": "middle", fill: c, "font-size": 13, "font-weight": 700, "font-family": "monospace" }, g).textContent = "MCP";
+    el("line", { x1: 0, y1: 20, x2: 0, y2: 34, stroke: c, "stroke-width": 3 }, g);
+  }
+  function book(g, muted) {
+    var c = muted ? "#5B7083" : "#2DD4BF";
+    el("ellipse", { cx: 0, cy: 40, rx: 44, ry: 11, fill: c, "fill-opacity": 0.2 }, g);
+    el("path", { d: "M0 -22 Q-18 -32 -36 -26 V24 Q-18 18 0 28 Z", fill: "#17233A", stroke: c, "stroke-width": 2 }, g);
+    el("path", { d: "M0 -22 Q18 -32 36 -26 V24 Q18 18 0 28 Z", fill: "#122036", stroke: c, "stroke-width": 2 }, g);
+    el("path", { d: "M-28 -12 Q-14 -18 -6 -12 M-28 0 Q-14 -6 -6 0 M6 -12 Q14 -18 28 -12 M6 0 Q14 -6 28 0", stroke: c, "stroke-opacity": 0.6, fill: "none" }, g);
+  }
   function person(g) {
     el("ellipse", { cx: 0, cy: 32, rx: 32, ry: 8, fill: "#2DD4BF", "fill-opacity": 0.2 }, g);
     el("circle", { cx: 0, cy: -22, r: 15, fill: "#17233A", stroke: "#2DD4BF", "stroke-width": 2 }, g);
@@ -735,6 +763,8 @@
       case "cyl": cylinder(art); break;
       case "box": block(art, muted); break;
       case "person": person(art); break;
+      case "plug": plug(art, muted); break;
+      case "book": book(art, muted); break;
       case "signal": signal(art, n.state === "blocked", n.blockArm); break;
     }
     el("text", { "class": "nlabel", x: 0, y: n.ly, "text-anchor": "middle" }, g).textContent = n.label;
