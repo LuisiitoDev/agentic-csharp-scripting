@@ -17,7 +17,7 @@ static class ModelRouter
     }
 
     // (application task count, paths the last Planner result lists). Paths are null when the `paths` key cannot be read.
-    static (long App, List<string> Paths) PlanFacts(string results)
+    static (long App, List<string>? Paths) PlanFacts(string results)
     {
         var block = AgentYaml.YamlBlock(LastPlannerSection(results));
         long app = AgentYaml.AsCount(AgentYaml.YamlNested(block, "tasks", "app"));

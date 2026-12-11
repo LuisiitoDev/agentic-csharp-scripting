@@ -16,7 +16,7 @@ sealed class FileWorkspace : IWorkspace
 
     public byte[] ReadBytes(string path) => File.ReadAllBytes(path);
 
-    public string TryReadText(string path)
+    public string? TryReadText(string path)
     {
         try
         {
@@ -28,7 +28,7 @@ sealed class FileWorkspace : IWorkspace
         }
     }
 
-    public byte[] TryReadBytes(string path)
+    public byte[]? TryReadBytes(string path)
     {
         try
         {

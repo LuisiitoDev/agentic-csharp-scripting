@@ -18,10 +18,10 @@ abstract class AgentBackend
     public virtual string[] SecretVars => [];          // must never reach awf itself
     public virtual Dictionary<string, string> Defaults => new();
     public virtual string[] Unsupported => [];         // settings this backend cannot enforce: must be empty
-    public virtual string Validate(Dictionary<string, string> env) => null;   // an error message, or null
+    public virtual string? Validate(Dictionary<string, string> env) => null;   // an error message, or null
 
     // Behaviour. Abstract: every backend must build its own env file, command and result.
     public abstract List<string> EnvLines(Dictionary<string, string> env);
     public abstract List<string> Argv(string binary, Dictionary<string, string> env, string resultFile);
-    public abstract RunOutcome Parse(string stdout, string resultText, int exitCode);
+    public abstract RunOutcome Parse(string stdout, string? resultText, int exitCode);
 }

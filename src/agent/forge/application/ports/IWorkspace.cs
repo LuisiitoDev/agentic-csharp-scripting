@@ -9,8 +9,8 @@ interface IWorkspace
     byte[] ReadBytes(string path);
 
     // The same reads, answering null when the file is missing or cannot be read (Python's OSError handled by the caller).
-    string TryReadText(string path);
-    byte[] TryReadBytes(string path);
+    string? TryReadText(string path);
+    byte[]? TryReadBytes(string path);
 
     // open(path, "w", encoding="utf-8") and "a": UTF-8 without a byte order mark, text written as given.
     void WriteText(string path, string text);

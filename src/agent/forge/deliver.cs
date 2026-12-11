@@ -3,7 +3,8 @@
 #:include application/**/*.cs
 #:include infrastructure/**/*.cs
 #:property PublishAot=false
-#:property Nullable=disable
+#:package Octokit@14.0.0
+#:property Nullable=enable
 // Port of .github/forge/claude/deliver.py. Host: .NET 10 file-based app. Run from the workspace: dotnet run --file src/agent/forge/deliver.cs
 // Env: AGENT TARGET ISSUE THREAD PR REF   what to deliver and where
 //      GH_TOKEN                           write token, also used by the git checkout in target/
@@ -18,18 +19,21 @@
 using System.Runtime.CompilerServices;
 
 // The directory of this script file, as the caller's file path reports it.
-static string ScriptDirectory([CallerFilePath] string path = "") => Path.GetDirectoryName(path);
+static string ScriptDirectory([CallerFilePath] string path = "") =>
+    Path.GetDirectoryName(path) ?? throw new InvalidOperationException("the script has no directory");
 
 var workspace = new FileWorkspace();
 var processes = new ProcessRunner();
 try
 {
+    var env = workspace.EnvironmentVariables();
     var schemaPath = Path.Combine(ScriptDirectory(), "schemas", "agent-result.v1.schema.json");
     var agentResult = new Contract(Contracts.AgentResultId, workspace.ReadText(schemaPath));
-    new Deliver(new GitHubCliHost(processes), new GitCliRepository(processes), workspace, agentResult).Execute(workspace.EnvironmentVariables());
+    await new Deliver(GitHubHost.FromEnvironment(env), new GitCliRepository(processes), workspace, agentResult)
+        .ExecuteAsync(env, CancellationToken.None);
     return 0;
 }
-catch (Exception e) when (e is Refused or ForgeError or MissingVariable or IOException or UnauthorizedAccessException)
+catch (Exception e) when (e is Refused or ForgeError or MissingVariable or IOException or UnauthorizedAccessException or UriFormatException)
 {
     // The original printed these to stdout, not stderr.
     workspace.WriteOut($"::error::{e.Message}\n");

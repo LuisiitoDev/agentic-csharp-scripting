@@ -25,7 +25,7 @@ static class MemorySeal
     }
 
     // The plain memory, or null when the bytes are not a memory sealed with this key for this target.
-    public static byte[] Open(byte[] sealedBytes, byte[] key, string target)
+    public static byte[]? Open(byte[] sealedBytes, byte[] key, string target)
     {
         if (sealedBytes.Length < 1 + NonceSize + TagSize || sealedBytes[0] != Version) return null;
         var plain = new byte[sealedBytes.Length - 1 - NonceSize - TagSize];

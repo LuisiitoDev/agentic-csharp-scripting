@@ -23,7 +23,7 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
 
     void Log(string message) => workspace.WriteError($"[deliver] {message}\n");
 
-    public void Execute(IDictionary<string, string> env)
+    public async Task ExecuteAsync(IDictionary<string, string> env, CancellationToken ct)
     {
         string agent = EnvVars.Required(env, "AGENT"), target = EnvVars.Required(env, "TARGET");
         string issue = EnvVars.Required(env, "ISSUE"), thread = EnvVars.Required(env, "THREAD");
@@ -94,14 +94,14 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
         if (writer && hasPatch && status != "blocked" && patchAllowed)
         {
             var request = new DeliveryRequest(new IssueRef(target, issue), new PlanRef(pr, reference), bot);
-            var defaultBranch = host.DefaultBranch(target);
-            var allowed = agent == Roles.Developer ? PlanPaths(request) : "";
+            var defaultBranch = await host.DefaultBranchAsync(target, ct);
+            var allowed = agent == Roles.Developer ? await PlanPathsAsync(request, ct) : "";
             var names = workspace.ReadText($"{art}/names.txt").Split('\n').ToList();
             var patchBytes = workspace.ReadBytes(patch);
             var reasons = ChangeValidation.Validate(new ProposedChange(agent, issue, names, allowed), patchBytes, literals);
             if (reasons.Count == 0 && agent == Roles.Developer)
             {
-                reasons = PlanBindingReasons(request);
+                reasons = await PlanBindingReasonsAsync(request, ct);
             }
             if (reasons.Count > 0)
             {
@@ -110,7 +110,7 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
             }
             else
             {
-                var head = Publish(agent, request, defaultBranch, patch);
+                var head = await PublishAsync(agent, request, defaultBranch, patch, ct);
                 if (!string.IsNullOrEmpty(head))
                 {
                     int newline = result.IndexOf('\n');
@@ -130,7 +130,7 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
         }
 
         workspace.WriteText(resultPath, result);
-        host.PostComment(target, thread, resultPath);
+        await host.PostCommentAsync(target, thread, resultPath, ct);
     }
 
     // ----------------------------------------------------------------------- the readers of the trusted results
@@ -172,7 +172,7 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
         return lines.Any(line => PlanCommitHeader.IsMatch(line));
     }
 
-    static string PlanCommitOf(string body)
+    static string? PlanCommitOf(string body)
     {
         var lines = body.Split('\n', 3);
         if (lines.Length < 2) return null;
@@ -181,7 +181,7 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
     }
 
     // The body of the latest Planner result the engine's bot posted (the plan a human approved), or null.
-    string LatestPlan(DeliveryRequest request)
+    async Task<string?> LatestPlanAsync(DeliveryRequest request, CancellationToken ct)
     {
         var (target, issue) = request.Subject;
         var (pr, _) = request.Plan;
@@ -190,7 +190,7 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
         List<Comment> found = [];
         foreach (var number in new[] { issue, pr }.Where(n => n.Length > 0))
         {
-            found.AddRange(host.Comments(target, number).Where(c =>
+            found.AddRange((await host.CommentsAsync(target, number, ct)).Where(c =>
                 c.AuthorLogin == bot && c.Body.StartsWith(Roles.ResultHeading(Roles.Planner), StringComparison.Ordinal)));
         }
         if (found.Count == 0) return null;
@@ -199,9 +199,9 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
 
     // The Developer's scope (ADR-0030): the `paths` of the latest Planner result the bot posted, a newline list. Empty when
     // there is no such result or its list cannot be read, so the Developer may change nothing.
-    string PlanPaths(DeliveryRequest request)
+    async Task<string> PlanPathsAsync(DeliveryRequest request, CancellationToken ct)
     {
-        var body = LatestPlan(request);
+        var body = await LatestPlanAsync(request, ct);
         if (body is null) return "";
         var paths = AgentYaml.YamlList(AgentYaml.YamlBlock(body), "paths");
         return string.Join("\n", paths ?? []);
@@ -209,11 +209,11 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
 
     // ADR-0047 decision 7: the Developer's patch applies only on the plan a human approved. The head of the plan branch must
     // be the plan commit named in the approved Planner result, or descend from it by commits this engine made.
-    List<string> PlanBindingReasons(DeliveryRequest request)
+    async Task<List<string>> PlanBindingReasonsAsync(DeliveryRequest request, CancellationToken ct)
     {
         var (target, issue) = request.Subject;
         var (pr, reference) = request.Plan;
-        var body = LatestPlan(request);
+        var body = await LatestPlanAsync(request, ct);
         if (body is null || reference.Length == 0) return [];
         var plan = PlanCommitOf(body);
         if (plan is null)
@@ -246,7 +246,7 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
     // ----------------------------------------------------------------------- publishing
 
     // Applies the patch and pushes it. Returns the head commit of the plan branch for a Planner, else null.
-    string Publish(string agent, DeliveryRequest request, string defaultBranch, string patch)
+    async Task<string?> PublishAsync(string agent, DeliveryRequest request, string defaultBranch, string patch, CancellationToken ct)
     {
         var (target, issue) = request.Subject;
         var (pr, reference) = request.Plan;
@@ -257,7 +257,7 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
         if (agent == Roles.Planner && pr.Length == 0)
         {
             string branch = $"{PlanningBranchPrefix}{issue}";
-            var existing = host.OpenChangeProposalNumber(target, branch);
+            var existing = await host.OpenChangeProposalNumberAsync(target, branch, ct);
             if (existing is not null)
             {
                 Log($"plan pull request #{existing} already exists: updating its branch (idempotent rerun)");
@@ -276,15 +276,15 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
             repository.PushHeadTo(branch);
             if (existing is null)
             {
-                var issueTitle = PyCompat.FirstCodePoints(host.IssueTitle(target, issue), 200);
-                host.CreateDraftChangeProposal(target, new DraftChangeProposal(defaultBranch, branch, $"[forge] {issueTitle}",
-                    $"Plan for #{issue}, prepared by the Forge planner. Closes #{issue}"));
+                var issueTitle = PyCompat.FirstCodePoints(await host.IssueTitleAsync(target, issue, ct), 200);
+                await host.CreateDraftChangeProposalAsync(target, new DraftChangeProposal(defaultBranch, branch, $"[forge] {issueTitle}",
+                    $"Plan for #{issue}, prepared by the Forge planner. Closes #{issue}"), ct);
             }
             return repository.Head();
         }
 
         if (pr.Length == 0) throw new Refused($"A pull request is required to publish {agent} changes");
-        var info = host.HeadOf(target, pr);
+        var info = await host.HeadOfAsync(target, pr, ct);
         if (info.Branch != reference) throw new Refused($"The pull request head is not {reference}");
         if (!info.IsOpen) throw new Refused("The pull request is not open");
         if (!info.IsFromThisRepository) throw new Refused("The pull request comes from a fork");

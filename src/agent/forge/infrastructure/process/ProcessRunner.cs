@@ -2,7 +2,7 @@ using System.Diagnostics;
 
 sealed class ProcessRunner : IProcessRunner
 {
-    public ProcessResult Run(IList<string> argv, string workingDirectory = null, IDictionary<string, string> env = null)
+    public ProcessResult Run(IList<string> argv, string? workingDirectory = null, IDictionary<string, string>? env = null)
     {
         var info = new ProcessStartInfo(argv[0])
         {

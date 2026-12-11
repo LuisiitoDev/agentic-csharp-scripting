@@ -68,7 +68,7 @@ static class AgentYaml
 
     // `key:` then a block list (`  - a`), or a flow list (`key: [a, b]`). An empty list when the key is absent. Null
     // when the key is there but its value is neither: the caller must treat that as unreadable, never as an empty list.
-    public static List<string> YamlList(List<string> lines, string key)
+    public static List<string>? YamlList(List<string> lines, string key)
     {
         List<string> output = [];
         bool inside = false;

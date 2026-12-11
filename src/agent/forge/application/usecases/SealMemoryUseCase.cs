@@ -52,7 +52,7 @@ static class SealMemoryUseCase
         return 0;
     }
 
-    static byte[] Key(string text)
+    static byte[]? Key(string text)
     {
         try
         {

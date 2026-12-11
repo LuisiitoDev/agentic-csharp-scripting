@@ -2,27 +2,27 @@
 interface IChangeHost
 {
     // An issue as the request files store it, with its comments.
-    Snapshot Issue(string repository, string number);
+    Task<Snapshot> IssueAsync(string repository, string number, CancellationToken ct);
 
     // A change proposal as the request files store it, with its comments.
-    Snapshot ChangeProposal(string repository, string number);
+    Task<Snapshot> ChangeProposalAsync(string repository, string number, CancellationToken ct);
 
-    ProposalHead HeadOf(string repository, string number);
+    Task<ProposalHead> HeadOfAsync(string repository, string number, CancellationToken ct);
 
     // The comments of an issue or a change proposal, across all pages.
-    IReadOnlyList<Comment> Comments(string repository, string number);
+    Task<IReadOnlyList<Comment>> CommentsAsync(string repository, string number, CancellationToken ct);
 
     // The branch that changes are merged into by default.
-    string DefaultBranch(string repository);
+    Task<string> DefaultBranchAsync(string repository, CancellationToken ct);
 
     // The number of the open change proposal whose head is `branch`, or null when there is none.
-    string OpenChangeProposalNumber(string repository, string branch);
+    Task<string?> OpenChangeProposalNumberAsync(string repository, string branch, CancellationToken ct);
 
     // The title of an issue, without line breaks.
-    string IssueTitle(string repository, string number);
+    Task<string> IssueTitleAsync(string repository, string number, CancellationToken ct);
 
-    void CreateDraftChangeProposal(string repository, DraftChangeProposal proposal);
+    Task CreateDraftChangeProposalAsync(string repository, DraftChangeProposal proposal, CancellationToken ct);
 
     // A comment on the issue or change proposal `number`, with the text of the file `bodyFile`.
-    void PostComment(string repository, string number, string bodyFile);
+    Task PostCommentAsync(string repository, string number, string bodyFile, CancellationToken ct);
 }

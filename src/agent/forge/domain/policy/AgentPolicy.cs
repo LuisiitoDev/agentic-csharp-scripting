@@ -29,7 +29,7 @@ sealed record AgentPolicy(int Turns, bool ChangesFiles, FrozenSet<Capability> Gr
     public static AgentPolicy For(string role) =>
         role is not null && Policies.TryGetValue(role, out var policy)
             ? policy
-            : throw new ArgumentException($"unknown agent {PyCompat.Repr(role)}");
+            : throw new ArgumentException($"unknown agent {(role is null ? "None" : PyCompat.Repr(role))}");
 
     static AgentPolicy Of(int turns, bool changesFiles, params Capability[] grants) =>
         new(turns, changesFiles, grants.ToFrozenSet());

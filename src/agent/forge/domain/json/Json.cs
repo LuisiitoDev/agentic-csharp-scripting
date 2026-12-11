@@ -8,7 +8,7 @@ static class Json
     const int MaxDepth = 900;
 
     // json.loads: the whole text must be one value.
-    public static object Parse(string text)
+    public static object? Parse(string text)
     {
         int pos = 0;
         var value = ParseAt(text, ref pos);
@@ -18,7 +18,7 @@ static class Json
     }
 
     // json.JSONDecoder.raw_decode: one value starting at pos (after optional whitespace); pos moves past it.
-    public static object ParseAt(string text, ref int pos)
+    public static object? ParseAt(string text, ref int pos)
     {
         return ParseValue(text, ref pos, 0);
     }
@@ -28,7 +28,7 @@ static class Json
         while (pos < text.Length && (text[pos] == ' ' || text[pos] == '\t' || text[pos] == '\n' || text[pos] == '\r')) pos++;
     }
 
-    static object ParseValue(string text, ref int pos, int depth)
+    static object? ParseValue(string text, ref int pos, int depth)
     {
         if (depth > MaxDepth) throw new JsonError("nested too deep");
         SkipWhitespace(text, ref pos);
@@ -89,9 +89,9 @@ static class Json
         }
     }
 
-    static List<object> ParseArray(string text, ref int pos, int depth)
+    static List<object?> ParseArray(string text, ref int pos, int depth)
     {
-        List<object> items = [];
+        List<object?> items = [];
         pos++; // [
         SkipWhitespace(text, ref pos);
         if (pos < text.Length && text[pos] == ']')
@@ -206,14 +206,14 @@ static class Json
     }
 
     // json.dumps(value, separators, ensure_ascii=True). The defaults are Python's: ", " and ": ", non-ASCII escaped.
-    public static string Dumps(object value, string itemSeparator = ", ", string keySeparator = ": ")
+    public static string Dumps(object? value, string itemSeparator = ", ", string keySeparator = ": ")
     {
         var sb = new StringBuilder();
         Write(sb, value, itemSeparator, keySeparator);
         return sb.ToString();
     }
 
-    static void Write(StringBuilder sb, object value, string itemSep, string keySep)
+    static void Write(StringBuilder sb, object? value, string itemSep, string keySep)
     {
         switch (value)
         {

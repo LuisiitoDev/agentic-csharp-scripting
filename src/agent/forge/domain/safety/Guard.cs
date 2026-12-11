@@ -63,19 +63,19 @@ static class Guard
     // Removes the HTML comments (the hidden text of a person's comment or of an agent's result).
     public static string StripHtmlComments(string text) => HtmlComment.Replace(text, "");
 
-    public static string CleanUntrusted(string text)
+    public static string? CleanUntrusted(string? text)
     {
         if (text is null) return null;
         return Invisible.Replace(StripHtmlComments(text), "");
     }
 
     // clean_untrusted on every string of a JSON value. Keys are kept as they are, as the Python dict comprehension does.
-    public static object CleanTree(object value)
+    public static object? CleanTree(object? value)
     {
         switch (value)
         {
             case string s: return CleanUntrusted(s);
-            case List<object> items: return items.Select(CleanTree).ToList();
+            case List<object?> items: return items.Select(CleanTree).ToList();
             case JObject obj:
                 var copy = new JObject();
                 foreach (var pair in obj.Items) copy.Set(pair.Key, CleanTree(pair.Value));
@@ -87,7 +87,7 @@ static class Guard
     public static bool HasInvisible(string text) => !string.IsNullOrEmpty(text) && Invisible.IsMatch(text);
 
     // The kinds of secret found (never the value). `literals` are exact values the engine itself holds.
-    public static List<string> FindSecrets(string text, IEnumerable<string> literals = null)
+    public static List<string> FindSecrets(string text, IEnumerable<string>? literals = null)
     {
         List<string> found = [];
         foreach (var (name, pattern) in SecretPatterns)

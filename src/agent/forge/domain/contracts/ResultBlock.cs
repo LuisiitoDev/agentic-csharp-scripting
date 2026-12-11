@@ -66,7 +66,7 @@ static class ResultBlock
     }
 
     // Why a path or id cannot be written to the legacy YAML exactly, or null (ADR-0047 decision 4).
-    static string UnsafeValue(string value)
+    static string? UnsafeValue(string value)
     {
         if (value.Length == 0) return "is empty";
         if (value != PyCompat.Strip(value)) return "starts or ends with whitespace";
@@ -82,7 +82,7 @@ static class ResultBlock
     }
 
     // The names that appear more than once, with their JSON Pointer-like path (the Python form, leading "/" included).
-    static List<string> Duplicates(object value, string where = "")
+    static List<string> Duplicates(object? value, string where = "")
     {
         List<string> found = [];
         switch (value)
@@ -91,7 +91,7 @@ static class ResultBlock
                 found.AddRange(obj.Duplicates.Select(name => $"{where}/{name}"));
                 foreach (var pair in obj.Items) found.AddRange(Duplicates(pair.Value, $"{where}/{pair.Key}"));
                 break;
-            case List<object> items:
+            case List<object?> items:
                 for (int index = 0; index < items.Count; index++)
                     found.AddRange(Duplicates(items[index], $"{where}/{index}"));
                 break;
@@ -110,14 +110,14 @@ static class ResultBlock
         }
         if (block.Has("tasks"))
         {
-            var tasks = (JObject)block["tasks"];
+            var tasks = JsonCast.As<JObject>(block["tasks"]);
             lines.Add("tasks:");
             foreach (var key in new[] { "app", "infra" })
             {
                 if (tasks.Has(key)) lines.Add($"  {key}: {Text(tasks[key])}");
             }
         }
-        if (block.Get("paths") is List<object> paths && paths.Count > 0)
+        if (block.Get("paths") is List<object?> paths && paths.Count > 0)
         {
             lines.Add("paths:");
             lines.AddRange(paths.Select(path => $"  - {Text(path)}"));
@@ -130,7 +130,7 @@ static class ResultBlock
     }
 
     // Python's str() of a validated JSON value, for the fields the YAML carries.
-    static string Text(object value) => value switch
+    static string Text(object? value) => value switch
     {
         string s => s,
         JNumber n => n.IsInteger ? n.Integer.ToString(CultureInfo.InvariantCulture) : n.Raw,
@@ -154,7 +154,7 @@ static class ResultBlock
             throw new ResultRejected($"expected exactly one json block, found {jsonFences.Count}");
         var fence = jsonFences[0];
 
-        object parsed;
+        object? parsed;
         try
         {
             parsed = Json.Parse(string.Join("\n", fence.Content));
@@ -182,7 +182,7 @@ static class ResultBlock
         }
 
         var statusInHeading = heading.Groups[2].Value;
-        var statusInJson = (string)block["status"];
+        var statusInJson = JsonCast.As<string>(block["status"]);
         if (statusInHeading != statusInJson)
         {
             throw new ResultRejected(
@@ -190,8 +190,8 @@ static class ResultBlock
         }
         foreach (var key in new[] { "paths", "tasks_done", "tasks_not_done" })
         {
-            if (!(block.Get(key) is List<object> values)) continue;
-            foreach (string value in values)
+            if (!(block.Get(key) is List<object?> values)) continue;
+            foreach (string value in values.Cast<string>())
             {
                 var why = UnsafeValue(value);
                 if (why is not null) reasons.Add($"a value of '{key}' {why}: {PyCompat.Repr(value)}");

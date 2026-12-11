@@ -8,5 +8,5 @@ sealed class JNumber
     public bool IsInteger;
     public BigInteger Integer;  // valid when IsInteger
     public double Real;         // valid when !IsInteger
-    public string Raw;          // the text as written
+    public string Raw = "";          // the text as written
 }
