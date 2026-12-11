@@ -43,6 +43,16 @@ inputs:
   github-token:
     description: Optional read-only GitHub token given to the agent as GH_TOKEN (the Reviewer reads CI and alerts)
     default: ""
+  mcp-config:
+    description: >
+      Claude only. MCP config JSON ({"mcpServers": {...}}), from configure_agent. Only these servers load: Claude Code
+      runs with --strict-mcp-config, so an MCP config in the target is ignored. Must hold no secret
+    required: false
+    default: ""
+  mcp-packages:
+    description: Comma-separated npm packages of the MCP servers, each pinned to an exact version, installed before the run
+    required: false
+    default: ""
 runs:
   using: composite
   steps:
@@ -66,6 +76,7 @@ runs:
       shell: bash
       env:
         AGENT: ${{ inputs.agent }}
+        MCP_PACKAGES: ${{ inputs.mcp-packages }}
         ACTION_PATH: ${{ github.action_path }}
         DOTNET_NOLOGO: "1"
         DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1"
@@ -88,6 +99,7 @@ runs:
         MODEL: ${{ inputs.model }}
         OUTPUT_FILE: ${{ inputs.output-file }}
         AGENT_GH_TOKEN: ${{ inputs.github-token }}
+        MCP_CONFIG: ${{ inputs.mcp-config }}
         ACTION_PATH: ${{ github.action_path }}
         DOTNET_NOLOGO: "1"
         DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1"

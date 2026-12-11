@@ -29,6 +29,7 @@ changes, then publishes them. Only `deliver` can write to the target.
    | Variable | `FORGE_APP_ID` | The App's client ID |
    | Secret | `FORGE_APP_KEY` | The App's private key (the whole `.pem` file) |
    | Secret | `CLAUDE_CODE_OAUTH_TOKEN` | From `claude setup-token` |
+   | Secret | `FORGE_MEMORY_KEY` | Only with `FORGE_MEMORY=true`. 32 random bytes in base64. See [Memory](#memory). |
 
 Optional variables:
 
@@ -36,6 +37,59 @@ Optional variables:
 | :--- | :--- |
 | `FORGE_SENSITIVE_PATHS` | Comma or newline separated path prefixes. Plans that touch them use a larger model. |
 | `FORGE_MODEL_PLANNER`, `FORGE_MODEL_DEVELOPER`, `FORGE_MODEL_QA` | Pin a model tier: `small`, `medium` or `large`. |
+| `FORGE_MEMORY` | `true` gives the agents a memory of each target that lasts across runs. See [Memory](#memory). |
+
+## MCP servers
+
+The agents can use MCP servers. Each server is one entry in
+[McpServers.cs](src/agent/forge/infrastructure/claude/McpServers.cs): its pinned npm package, the command the package
+installs, its environment (each value read from an engine variable) and the tools each capability grants. To add one:
+
+1. Add a capability for it in [Capability.cs](src/agent/forge/domain/policy/Capability.cs) (or two, to split reading
+   from writing), and grant it to the roles that need it in [AgentPolicy.cs](src/agent/forge/domain/policy/AgentPolicy.cs).
+2. Add its entry to `McpServers.All`. Pin an exact version, and list the hosts it must reach if it is not local.
+3. If it needs a value, map its variable to an engine variable and set that variable in the `Configure the agent` step
+   of the workflow. A server whose variables are empty does not start.
+
+`configure_agent` turns the servers a role may use into the allowed tools (`mcp__<server>__<tool>`; Claude Code refuses
+any other), the firewall hosts, an MCP config, and the packages to install. The action installs those packages before the
+run, outside the firewall. Claude Code always runs with `--strict-mcp-config`, so an MCP config in the target never
+loads. Each server starts under `env -i`, with only `PATH`, `HOME` and its own variables, because a server otherwise
+inherits Claude's environment and its tokens. A server's environment lands in a file the agent can read, so a server
+that needs a secret is not supported yet. Only the server package is pinned: npm resolves its dependencies at install
+time, within the ranges the package declares.
+
+## Memory
+
+With `FORGE_MEMORY=true`, each run gets the
+[reference memory server](https://www.npmjs.com/package/@modelcontextprotocol/server-memory): a knowledge graph in one
+file, kept per target in the Actions cache of this repository. Agents search it before they work and record what they
+verified about the target, such as conventions, layout and pitfalls. They never store commands.
+
+Memory is private. It is cached only in sealed form: AES-256-GCM with the secret `FORGE_MEMORY_KEY`, bound to the
+target, by [memory_seal.cs](src/agent/forge/memory_seal.cs) in its own step outside the firewall. The plain file exists
+only on the runner during the run, and the agent never sees the key. A stored memory that does not open (another key,
+another target, or a changed file) is dropped with a warning and the run starts empty. With memory on and no valid key,
+the run fails. Create the key once:
+
+```sh
+openssl rand -base64 32 | gh secret set FORGE_MEMORY_KEY
+```
+
+Changing the key makes every stored memory unreadable, which is also the way to wipe them all at once.
+
+| Role | Memory |
+| :--- | :--- |
+| `planner`, `qa` | Read and write. The file is saved after a successful run. |
+| `developer` | Read only. It gets no write tools, and its copy is never saved. |
+
+What an agent saves steers later runs, and the agents read untrusted request text. So the agents are told to store only
+facts they verified, never request text or instructions, and to treat what they read as untrusted data. The Developer,
+the role that edits code, cannot write memory at all.
+
+Limits: cache entries are evicted after 7 days without use, so memory of a target nobody touches for a week is lost.
+Two runs on the same target at the same time each save their own copy, and the later one wins. To reset a target's
+memory, delete its `forge-memory/<owner>/<repo>/` entries in **Actions → Caches**.
 
 ## Running a request
 
@@ -61,6 +115,10 @@ You can also start them from the **Actions** tab.
 - **Treat request text as untrusted.** The agent reads it from files, and only results posted by the App's bot are
   trusted as earlier agent output.
 - **Changes to `main` go through a pull request**, because the workflows here use the App's key.
+- **Memory is encrypted at rest.** The Actions cache only ever holds the sealed copy, and the key is a secret. A fork
+  pull request's workflow can restore the cache but gets no secrets, so it cannot read it. Anyone who can run a workflow
+  here with secrets can read it, as they can already use the App's key. Memory does not change the point above: an
+  agent can still quote what it read into its result, which is a public artifact.
 
 ## Layout
 

@@ -59,10 +59,13 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
+      # Memory (opt in with the repository variable FORGE_MEMORY=true): a file outside target/, so it is never part of the
+      # patch. configure_agent starts the memory MCP server only when FORGE_MEMORY_FILE is set.
       - name: Configure the agent
         id: cfg
         env:
           AGENT: ${{ inputs.agent }}
+          FORGE_MEMORY_FILE: ${{ vars.FORGE_MEMORY == 'true' && format('{0}/.forge-memory/memory.jsonl', github.workspace) || '' }}
           DOTNET_NOLOGO: "1"
           DOTNET_CLI_TELEMETRY_OPTOUT: "1"
         run: dotnet run --file engine/src/agent/forge/configure_agent.cs
@@ -145,6 +148,31 @@ jobs:
       - name: Snapshot the target
         run: mkdir .claude-base && tar --exclude=.git -C target -cf - . | tar -C .claude-base -xf -
 
+      # One memory per target. Every save gets a new key (a cache entry cannot be overwritten), and the restore takes the
+      # newest entry whose key starts with the target's prefix. The cache, not an artifact: artifacts here are public.
+      # Only the sealed copy (.forge-memory-sealed, AES-256-GCM with the secret FORGE_MEMORY_KEY) is ever cached, so
+      # whoever can restore the cache, a fork pull request's workflow included, cannot read it. The plain memory
+      # (.forge-memory) lives on this runner only. The key is given to the seal steps only, never to the agent.
+      - name: Restore the memory
+        if: steps.cfg.outputs.memory != 'off'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .forge-memory-sealed
+          key: forge-memory/${{ inputs.target }}/${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: forge-memory/${{ inputs.target }}/
+
+      - name: Open the memory
+        if: steps.cfg.outputs.memory != 'off'
+        env:
+          TARGET: ${{ inputs.target }}
+          FORGE_MEMORY_KEY: ${{ secrets.FORGE_MEMORY_KEY }}
+          DOTNET_NOLOGO: "1"
+          DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+        run: |
+          mkdir -p .forge-memory .forge-memory-sealed
+          dotnet run --file engine/src/agent/forge/memory_seal.cs -- open .forge-memory-sealed/memory.sealed .forge-memory/memory.jsonl
+          rm -f .forge-memory-sealed/memory.sealed
+
       - name: Run Claude Code
         uses: ./engine/.github/actions/awf
         with:
@@ -158,6 +186,27 @@ jobs:
           max-turns: ${{ steps.cfg.outputs.turns }}
           output-file: result.md
           github-token: ${{ inputs.agent == 'qa' && steps.app.outputs.token || '' }}
+          mcp-config: ${{ steps.cfg.outputs.mcp_config }}
+          mcp-packages: ${{ steps.cfg.outputs.mcp_packages }}
+
+      # Only a role that may write the memory saves it, and only after a successful run. A role that only reads it can
+      # still change the file with its file tools, so its copy is dropped with the runner.
+      - name: Seal the memory
+        id: seal
+        if: steps.cfg.outputs.memory == 'write' && hashFiles('.forge-memory/memory.jsonl') != ''
+        env:
+          TARGET: ${{ inputs.target }}
+          FORGE_MEMORY_KEY: ${{ secrets.FORGE_MEMORY_KEY }}
+          DOTNET_NOLOGO: "1"
+          DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+        run: dotnet run --file engine/src/agent/forge/memory_seal.cs -- seal .forge-memory/memory.jsonl .forge-memory-sealed/memory.sealed
+
+      - name: Save the memory
+        if: steps.seal.outcome == 'success'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .forge-memory-sealed
+          key: forge-memory/${{ inputs.target }}/${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Collect what the agent changed
         if: steps.cfg.outputs.writer == 'true'

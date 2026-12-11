@@ -42,6 +42,11 @@ sealed class ClaudeBackend : AgentBackend
         "--max-turns", env["MAX_TURNS"],
         "--allowed-tools", env["ALLOWED_TOOLS"],
         "--disallowed-tools", env["DISALLOWED_TOOLS"],
+        // Only the engine's MCP servers load: a .mcp.json or settings file in the untrusted target is ignored.
+        .. (string.IsNullOrEmpty(env.GetValueOrDefault("MCP_CONFIG_FILE"))
+            ? Array.Empty<string>()
+            : ["--mcp-config", env["MCP_CONFIG_FILE"]]),
+        "--strict-mcp-config",
     ];
 
     public override RunOutcome Parse(string stdout, string resultText, int exitCode) => ParseClaude(stdout);
