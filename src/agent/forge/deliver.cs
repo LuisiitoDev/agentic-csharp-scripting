@@ -8,6 +8,7 @@
 // Env: AGENT TARGET ISSUE THREAD PR REF   what to deliver and where
 //      GH_TOKEN                           write token, also used by the git checkout in target/
 //      FORGE_BOT_LOGIN                    the login the write token posts as: only its Planner result is the approved plan (Developer)
+//      FORGE_BOT_ID                       that bot's numeric id: with the login it makes the address the engine commits as
 //      ART                                dir with result.md, changes.patch, names.txt (default: artifacts)
 // Composition root: reads the agent-result contract from schemas/ beside this file, wires the adapters into the use case.
 // The path comes from [CallerFilePath]. The glob #:include lines above turn off file-based build caching (Learn page), so
