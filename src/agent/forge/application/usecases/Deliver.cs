@@ -10,7 +10,6 @@ using System.Text.RegularExpressions;
 sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace workspace, Contract agentResult)
 {
     const int MaxResultBytes = 60000;
-    const string EngineEmail = "forge-agent@users.noreply.github.com"; // the identity publish() commits as
     const string PlanningBranchPrefix = "forge/issue-";
 
     static readonly Regex PlanCommitLine = new("^Plan commit: ([0-9a-f]{40})$", RegexOptions.CultureInvariant);
@@ -19,6 +18,8 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     static readonly Regex YamlStatus = new("^status:" + PyCompat.Space + "*(.*)$", RegexOptions.CultureInvariant);
     static readonly Regex TrailingComment = new(PyCompat.Space + "+#.*$", RegexOptions.CultureInvariant);
+
+    string botEmail = ""; // the noreply address of the App's bot: the identity publish() commits as
 
     void Log(string message) => workspace.WriteError($"[deliver] {message}\n");
 
@@ -30,6 +31,7 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
         string art = env.TryGetValue("ART", out var artValue) ? artValue : "artifacts";
         string bot = EnvVars.Optional(env, "FORGE_BOT_LOGIN");
         string ghToken = EnvVars.Optional(env, "GH_TOKEN");
+        botEmail = $"{EnvVars.Required(env, "FORGE_BOT_ID")}+{bot}@users.noreply.github.com";
 
         if (!Roles.Headings.ContainsKey(agent)) throw new Refused("unknown agent");
         bool inputsOk = InputRules.IsRepository(target) && InputRules.IsNumber(issue) && InputRules.IsNumber(thread);
@@ -227,7 +229,7 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
             return [$"the plan branch no longer contains the approved plan commit {plan.Substring(0, 12)}"];
         }
         var others = repository.CommitterAddressesBetween(plan, head)
-            .Where(e => e != EngineEmail)
+            .Where(e => e != botEmail)
             .Distinct()
             .OrderBy(e => e, StringComparer.Ordinal)
             .ToList();
@@ -248,7 +250,7 @@ sealed class Deliver(IChangeHost host, IRepository repository, IWorkspace worksp
     {
         var (target, issue) = request.Subject;
         var (pr, reference) = request.Plan;
-        repository.ConfigureIdentity("forge-agent", EngineEmail);
+        repository.ConfigureIdentity(request.Bot, botEmail);
         string message = $"[forge] {agent} changes for #{issue}";
         string patchAbsolute = workspace.AbsolutePath(patch);
 

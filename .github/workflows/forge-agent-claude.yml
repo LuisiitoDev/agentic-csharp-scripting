@@ -231,6 +231,12 @@ jobs:
           name: agent-result
           path: artifacts
 
+      - name: Find the bot's id
+        id: bot
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: echo "id=$(gh api "users/${{ steps.app.outputs.app-slug }}[bot]" --jq .id)" >> "$GITHUB_OUTPUT"
+
       - name: Deliver
         env:
           AGENT: ${{ inputs.agent }}
@@ -242,6 +248,7 @@ jobs:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           ART: artifacts
           FORGE_BOT_LOGIN: ${{ steps.app.outputs.app-slug }}[bot]
+          FORGE_BOT_ID: ${{ steps.bot.outputs.id }}
           DOTNET_NOLOGO: "1"
           DOTNET_CLI_TELEMETRY_OPTOUT: "1"
         run: dotnet run --file engine/src/agent/forge/deliver.cs
