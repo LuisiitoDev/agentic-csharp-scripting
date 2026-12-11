@@ -40,7 +40,7 @@ which both entry points use. `AGENT` is not the provider: in the forge it names 
 
 ## Model tiers
 
-The router picks a tier, not a model: `small`, `medium` or `large`. A pin (`FORGE_MODEL_<ROLE>`) takes one of those tier names. It used to take `haiku`, `sonnet` or `opus`, so any repository variable that still says those will now be refused. The mapping from tier to model is in `infrastructure/claude/ClaudeModelCatalog.cs` for Claude, the only file that names a Claude model, and in `infrastructure/codex/CodexModelCatalog.cs` for Codex. The Codex model ids are not set yet, so `choose_model` refuses a Codex tier until they are added. A new provider means one runtime, one catalog, and one line each in `infrastructure/providers/Providers.cs`.
+`choose_model` also writes `effort=`: empty, or the level `FORGE_EFFORT_<ROLE>` pins (`low`, `medium`, `high`, `xhigh` or `max`, exact match). The runner passes it to Claude Code as `--effort`. The router picks a tier, not a model: `small`, `medium` or `large`. A pin (`FORGE_MODEL_<ROLE>`) takes one of those tier names. It used to take `haiku`, `sonnet` or `opus`, so any repository variable that still says those will now be refused. The mapping from tier to model is in `infrastructure/claude/ClaudeModelCatalog.cs` for Claude, the only file that names a Claude model, and in `infrastructure/codex/CodexModelCatalog.cs` for Codex. The Codex model ids are not set yet, so `choose_model` refuses a Codex tier until they are added. A new provider means one runtime, one catalog, and one line each in `infrastructure/providers/Providers.cs`.
 
 Two things outside this folder must match:
 
@@ -78,7 +78,10 @@ Library-only Python modules (`guard.py`, `result_block.py`, `contract.py`) have 
 
 ## Verification
 
-The repository has no test project. Behaviour is checked with a golden-output harness that lives outside the repository.
+Two file-based test apps cover the token-usage settings: `src/agent/run_agent_tests.cs` (the arguments the runner
+gives Claude Code and the usage record it reads back) and `forge_tests.cs` here (the effort pin and what `choose_model`
+writes for it). Each exits 1 when a check fails. The rest of the behaviour is checked with a golden-output harness that
+lives outside the repository.
 It runs each case in its own work directory, under `env -i` with a fixed `PATH` and stub `npm`, `claude` and `codex`
 binaries. GitHub calls go to a local mock REST server, selected with `GITHUB_API_URL`. The cases cover the usage and error paths of every entry point, each role of `configure_agent`,
 `build_prompt` and `validate_changes`, `choose_model` with and without a result file, `collect_changes` on a pair of

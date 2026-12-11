@@ -7,4 +7,5 @@ class RunOutcome
     public bool IsError;
     public string Text = "";
     public JsonObject Summary = new();
+    public JsonObject? Usage;               // what the run spent (turns, tokens, cost), when the agent CLI reports it
 }

@@ -37,7 +37,22 @@ Optional variables:
 | :--- | :--- |
 | `FORGE_SENSITIVE_PATHS` | Comma or newline separated path prefixes. Plans that touch them use a larger model. |
 | `FORGE_MODEL_PLANNER`, `FORGE_MODEL_DEVELOPER`, `FORGE_MODEL_QA` | Pin a model tier: `small`, `medium` or `large`. |
+| `FORGE_EFFORT_PLANNER`, `FORGE_EFFORT_DEVELOPER`, `FORGE_EFFORT_QA` | Pin how hard the model thinks: `low`, `medium`, `high`, `xhigh` or `max`. Unset keeps the model's default. Lower effort spends fewer tokens; see [Token usage](#token-usage). |
 | `FORGE_MEMORY` | `true` gives the agents a memory of each target that lasts across runs. See [Memory](#memory). |
+
+## Token usage
+
+Every run records what it spent: turns, input and output tokens, cache writes and reads, and Claude Code's estimated
+cost. The numbers are in the job's summary page and in `usage.json` in the `agent-result` artifact. The cost is Claude
+Code's own estimate, not a bill; with a subscription token the run spends plan usage, not money.
+
+What the engine does to keep runs small:
+
+- Claude Code gets only the built-in tools a role is allowed (`--tools`), so subagents, task lists and the other
+  built-ins are neither offered to the model nor described in every request.
+- The runtime context asks the agents to search before reading, read only what they need, and keep command output short.
+- `FORGE_EFFORT_<ROLE>` lowers a role's effort. Try `medium` on one role, compare `usage.json` and the result's quality
+  over a few runs, and keep it only if the results hold up.
 
 ## MCP servers
 
@@ -129,6 +144,7 @@ You can also start them from the **Actions** tab.
 | `.github/forge/` | The agent prompts and the shared runtime context. |
 | `src/agent/forge/` | The engine: domain, application and infrastructure layers. See its [README](src/agent/forge/README.md). |
 | `src/agent/run_agent.cs` | The runner for the agent CLI (Claude Code or Codex). |
+| `src/agent/run_agent_tests.cs`, `src/agent/forge/forge_tests.cs` | Checks of the runner's arguments and usage record, and of the effort pin. |
 | `src/agent/install/` | Installs the agent CLI. |
 
 ## Running the scripts locally
@@ -138,6 +154,8 @@ You need the .NET SDK 10.0.300 or later. Always pass `--file`.
 ```sh
 dotnet run --file src/agent/forge/configure_agent.cs -- qa
 AGENT=developer dotnet run --file src/agent/forge/choose_model.cs
+dotnet run --file src/agent/run_agent_tests.cs
+dotnet run --file src/agent/forge/forge_tests.cs
 ```
 
 ## Status and limits

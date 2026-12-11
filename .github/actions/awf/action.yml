@@ -33,6 +33,12 @@ inputs:
     description: Claude only. Maximum number of turns, default 20. Leave empty for Codex
     required: false
     default: ""
+  effort:
+    description: >
+      Claude only. Claude Code --effort value (low, medium, high, xhigh or max). Empty keeps the model's default.
+      Leave empty for Codex
+    required: false
+    default: ""
   allow-domains:
     description: Comma-separated domains the agent may reach, default api.anthropic.com (Claude) or api.openai.com (Codex)
     required: false
@@ -40,6 +46,12 @@ inputs:
   output-file:
     description: Where the final message is written, relative to the workspace
     default: result.md
+  usage-file:
+    description: >
+      Optional. Where to write what the run spent (turns, tokens, estimated cost) as JSON, relative to the workspace.
+      The same numbers go to the job's step summary either way
+    required: false
+    default: ""
   github-token:
     description: Optional read-only GitHub token given to the agent as GH_TOKEN (the Reviewer reads CI and alerts)
     default: ""
@@ -96,8 +108,10 @@ runs:
         DISALLOWED_TOOLS: ${{ inputs.disallowed-tools }}
         ALLOW_DOMAINS: ${{ inputs.allow-domains }}
         MAX_TURNS: ${{ inputs.max-turns }}
+        EFFORT: ${{ inputs.effort }}
         MODEL: ${{ inputs.model }}
         OUTPUT_FILE: ${{ inputs.output-file }}
+        USAGE_FILE: ${{ inputs.usage-file }}
         AGENT_GH_TOKEN: ${{ inputs.github-token }}
         MCP_CONFIG: ${{ inputs.mcp-config }}
         ACTION_PATH: ${{ github.action_path }}

@@ -14,6 +14,9 @@
 //   CODEX_API_KEY            Codex API key (AGENT=codex). Same handling as the Claude token
 //   AGENT_GH_TOKEN           optional read-only GitHub token, given to the agent as GH_TOKEN (the Reviewer)
 //   PROMPT_FILE, MODEL, ALLOWED_TOOLS, DISALLOWED_TOOLS, ALLOW_DOMAINS, MAX_TURNS, OUTPUT_FILE
+//   EFFORT                   optional, Claude only: low, medium, high, xhigh or max. Empty keeps the model's default
+//   USAGE_FILE               optional: where to write what the run spent (turns, tokens, estimated cost) as JSON.
+//                            When the agent reports it, it is also added to the job's step summary
 //   MCP_CONFIG               optional, Claude only. The MCP config JSON from configure_agent. It is written to a file
 //                            for --mcp-config and deleted afterwards; it must hold no secret, as the agent can read it
 //   RUNNER_TEMP, RUNNER_TOOL_CACHE, GITHUB_WORKSPACE   set by GitHub Actions
@@ -146,6 +149,32 @@ string FirewallSummary(string accessLog)
         else allowed++;
     }
     return $"{allowed} connections allowed, {denied} denied";
+}
+
+// What the run spent: to USAGE_FILE as JSON when set, and to the step summary. Only numbers and model names, no text
+// from the run. USAGE_FILE is in the agent's workspace, so a file there is deleted first: only the runner writes it.
+// Best effort: a write that fails never fails the run.
+void WriteUsage(Dictionary<string, string> env, string displayName, JsonObject? usage)
+{
+    try
+    {
+        var usageFile = env.GetValueOrDefault("USAGE_FILE") ?? "";
+        if (usageFile.Length > 0) File.Delete(usageFile);
+        if (usage is null) return;
+        if (usageFile.Length > 0)
+        {
+            File.WriteAllText(usageFile, usage.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+        }
+        var stepSummary = env.GetValueOrDefault("GITHUB_STEP_SUMMARY") ?? "";
+        if (stepSummary.Length > 0)
+        {
+            File.AppendAllText(stepSummary, UsageReport.Markdown(displayName, usage));
+        }
+    }
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+    {
+        Console.WriteLine("::warning::could not record usage");
+    }
 }
 
 int Run(Dictionary<string, string> sourceEnv)
@@ -290,6 +319,8 @@ int Run(Dictionary<string, string> sourceEnv)
 
     var outcome = backend.Parse(stdout, resultText, exitCode);
     var displayName = backend.DisplayName;
+    // Recorded before the checks, so a failed run still says what it spent.
+    WriteUsage(env, displayName, outcome.Usage);
     if (!outcome.Found)
     {
         PrintTail("stdout", stdout, 20);

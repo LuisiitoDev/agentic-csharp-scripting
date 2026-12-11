@@ -117,7 +117,7 @@ jobs:
         run: dotnet run --file engine/src/agent/forge/fetch_request.cs -- request
 
       # The model comes from the trusted results and the plan, by a fixed table (ADR-0027). Never from the request text.
-      # Writes `model=` to $GITHUB_OUTPUT.
+      # Writes `level=`, `model=` and `effort=` (empty unless FORGE_EFFORT_<ROLE> is set) to $GITHUB_OUTPUT.
       - name: Choose the model
         id: model
         env:
@@ -127,6 +127,9 @@ jobs:
           FORGE_MODEL_PLANNER: ${{ vars.FORGE_MODEL_PLANNER }}
           FORGE_MODEL_DEVELOPER: ${{ vars.FORGE_MODEL_DEVELOPER }}
           FORGE_MODEL_QA: ${{ vars.FORGE_MODEL_QA }}
+          FORGE_EFFORT_PLANNER: ${{ vars.FORGE_EFFORT_PLANNER }}
+          FORGE_EFFORT_DEVELOPER: ${{ vars.FORGE_EFFORT_DEVELOPER }}
+          FORGE_EFFORT_QA: ${{ vars.FORGE_EFFORT_QA }}
           DOTNET_NOLOGO: "1"
           DOTNET_CLI_TELEMETRY_OPTOUT: "1"
         run: dotnet run --file engine/src/agent/forge/choose_model.cs -- request/results.md
@@ -180,11 +183,13 @@ jobs:
           oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt-file: prompt.md
           model: ${{ steps.model.outputs.model }}
+          effort: ${{ steps.model.outputs.effort }}
           allowed-tools: ${{ steps.cfg.outputs.tools }}
           disallowed-tools: ${{ steps.cfg.outputs.disallowed }}
           allow-domains: ${{ steps.cfg.outputs.domains }}
           max-turns: ${{ steps.cfg.outputs.turns }}
           output-file: result.md
+          usage-file: usage.json
           github-token: ${{ inputs.agent == 'qa' && steps.app.outputs.token || '' }}
           mcp-config: ${{ steps.cfg.outputs.mcp_config }}
           mcp-packages: ${{ steps.cfg.outputs.mcp_packages }}
@@ -217,8 +222,11 @@ jobs:
           mkdir -p artifacts
           dotnet run --file engine/src/agent/forge/collect_changes.cs -- .claude-base target artifacts/changes.patch artifacts/names.txt
 
+      # usage.json: turns, tokens and estimated cost of the run, written by the runner (numbers only).
       - name: Stage the result
-        run: mkdir -p artifacts && cp result.md artifacts/result.md
+        run: |
+          mkdir -p artifacts && cp result.md artifacts/result.md
+          if [ -f usage.json ]; then cp usage.json artifacts/usage.json; fi
 
       - name: Upload the result
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
