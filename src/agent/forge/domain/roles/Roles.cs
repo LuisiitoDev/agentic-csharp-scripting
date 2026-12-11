@@ -28,4 +28,10 @@ static class Roles
 
     // The start of a role's result, as the engine writes it: "## Planner result:".
     public static string ResultHeading(string role) => $"## {Headings[role]} result:";
+
+    // The workflow file that runs a role: "forge-planner-claude.yml".
+    public static string WorkflowFile(string role) => $"forge-{role}-claude.yml";
+
+    // The run-name a role's workflow sets, which the orchestrator finds its dispatched run by: "forge-planner-claude owner/repo#12".
+    public static string RunTitle(string role, string target, string issue) => $"forge-{role}-claude {target}#{issue}";
 }

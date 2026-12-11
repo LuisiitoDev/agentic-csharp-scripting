@@ -1,0 +1,194 @@
+name: forge-orchestrator
+# The Forge orchestrator (ADR-0034): routes a request from a person's label to the agent workflows, follows each run it
+# starts, and decides the next stage from the trusted result. Deterministic: no model runs here. Port of agentic-forge
+# .github/workflows/forge-orchestrator.yml; the logic is src/agent/forge/orchestrate.cs.
+#
+# Events: workflow_dispatch from the intake of a target repository (ADR-0031), with a label and the person who added it;
+# or a resume, which this workflow sends itself when a wait would outlive its App token (ADR-0028).
+#
+# Gates, in order, before any token is minted:
+#   1. the inputs are well formed, and the event is a human label or a resume;
+#   2. the target is on the allowlist (vars.FORGE_ALLOWED_TARGETS, owner/name separated by commas or newlines). An empty
+#      allowlist refuses every target.
+# The orchestrator then checks the label event on the issue itself, and the sender's access (ADR-0011, ADR-0031).
+#
+# Tokens: the target's token is a GitHub App installation token scoped to the target (vars.FORGE_APP_ID, secrets.FORGE_APP_KEY).
+# The engine token is this workflow's own token, used only to dispatch and read the agent workflows of this repository.
+#
+# Variables: FORGE_ALLOWED_TARGETS, FORGE_APP_ID, FORGE_ALLOW_SELF_APPROVAL ("true" to allow), FORGE_SENSITIVE_PATHS (path
+# prefixes that need an admin or maintain approver). Secret: FORGE_APP_KEY.
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Target repository, owner/name
+        required: true
+        type: string
+      issue:
+        description: Request issue number in the target
+        required: true
+        type: string
+      label:
+        description: "Human event: the label added (forge, ready-for-dev, clarified or retry)"
+        required: false
+        type: string
+        default: ""
+      sender:
+        description: "Human event: who added the label, checked against the issue's events"
+        required: false
+        type: string
+        default: ""
+      delivery:
+        description: "Human event: id of the intake run, for traceability"
+        required: false
+        type: string
+        default: ""
+      agent:
+        description: "Resume: the role whose run is awaited (planner, developer or qa)"
+        required: false
+        type: string
+        default: ""
+      since:
+        description: "Resume: when that run was dispatched, ISO 8601 UTC"
+        required: false
+        type: string
+        default: ""
+      stages:
+        description: "Resume: agent runs already awaited for this request"
+        required: false
+        type: string
+        default: ""
+      waited:
+        description: "Resume: seconds already spent waiting for that run"
+        required: false
+        type: string
+        default: ""
+
+run-name: "forge-orchestrator ${{ inputs.target }}#${{ inputs.issue }}"
+
+permissions: {}
+
+concurrency:
+  group: forge-orchestrator-${{ inputs.target }}#${{ inputs.issue }}
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    name: Validate the event and the target
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      valid: ${{ steps.check.outputs.valid }}
+    steps:
+      - name: Check the inputs and the allowlist
+        id: check
+        env:
+          TARGET: ${{ inputs.target }}
+          ISSUE: ${{ inputs.issue }}
+          LABEL: ${{ inputs.label }}
+          SENDER: ${{ inputs.sender }}
+          AGENT: ${{ inputs.agent }}
+          SINCE: ${{ inputs.since }}
+          STAGES: ${{ inputs.stages }}
+          WAITED: ${{ inputs.waited }}
+          ALLOWED: ${{ vars.FORGE_ALLOWED_TARGETS }}
+        run: |
+          set -euo pipefail
+          refuse() { echo "refused: $1"; echo "valid=false" >> "$GITHUB_OUTPUT"; exit 0; }
+
+          [[ "$TARGET" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] || refuse "malformed target"
+          [[ "$ISSUE" =~ ^[0-9]+$ ]] || refuse "malformed issue"
+
+          if [ -n "$LABEL" ]; then
+            [[ "$LABEL" =~ ^(forge|ready-for-dev|clarified|retry)$ ]] || refuse "not a human label"
+            [ -n "$SENDER" ] || refuse "a human event needs its sender"
+          elif [ -n "$AGENT" ]; then
+            [[ "$AGENT" =~ ^(planner|developer|qa)$ ]] || refuse "malformed agent"
+            [[ "$SINCE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || refuse "malformed since"
+            [[ "$STAGES" =~ ^[0-9]+$ ]] || refuse "malformed stages"
+            [[ "$WAITED" =~ ^[0-9]+$ ]] || refuse "malformed waited"
+          else
+            refuse "neither a label nor a resume"
+          fi
+
+          allowed=false
+          while IFS= read -r entry; do
+            entry="${entry//[[:space:]]/}"
+            if [ "$entry" = "$TARGET" ]; then allowed=true; fi
+          done < <(printf '%s\n' "${ALLOWED//,/$'\n'}")
+          [ "$allowed" = true ] || refuse "$TARGET is not on FORGE_ALLOWED_TARGETS"
+
+          echo "valid=true" >> "$GITHUB_OUTPUT"
+
+  orchestrate:
+    name: Route the request
+    needs: resolve
+    if: needs.resolve.outputs.valid == 'true'
+    runs-on: ubuntu-latest
+    # A wait for an agent run lasts up to the token budget (3300 s) before it is handed to a new run.
+    timeout-minutes: 75
+    permissions:
+      actions: write   # dispatch the agent workflows and this one, and read their runs
+      contents: read
+    steps:
+      - name: Check out the engine
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Split the target
+        id: repo
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          echo "owner=${TARGET%%/*}" >> "$GITHUB_OUTPUT"
+          echo "name=${TARGET##*/}" >> "$GITHUB_OUTPUT"
+
+      # Only after the allowlist check above: the target's token is minted here and for that repository alone.
+      - name: Generate a GitHub App token for the target
+        id: app
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.FORGE_APP_ID }}
+          private-key: ${{ secrets.FORGE_APP_KEY }}
+          owner: ${{ steps.repo.outputs.owner }}
+          repositories: ${{ steps.repo.outputs.name }}
+          permission-issues: write
+          permission-pull-requests: read
+          permission-contents: read
+
+      - name: Route the request
+        env:
+          FORGE_KIND: ${{ inputs.agent != '' && 'resume' || 'human' }}
+          TARGET: ${{ inputs.target }}
+          ISSUE: ${{ inputs.issue }}
+          TARGET_TOKEN: ${{ steps.app.outputs.token }}
+          ENGINE_TOKEN: ${{ github.token }}
+          ENGINE_REPO: ${{ github.repository }}
+          ENGINE_REF: ${{ github.ref_name }}
+          FORGE_BOT_LOGIN: ${{ steps.app.outputs.app-slug }}[bot]
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          P_LABEL: ${{ inputs.label }}
+          P_SENDER: ${{ inputs.sender }}
+          P_AGENT: ${{ inputs.agent }}
+          P_SINCE: ${{ inputs.since }}
+          P_STAGES: ${{ inputs.stages }}
+          P_WAITED: ${{ inputs.waited }}
+          FORGE_ALLOW_SELF_APPROVAL: ${{ vars.FORGE_ALLOW_SELF_APPROVAL }}
+          FORGE_SENSITIVE_PATHS: ${{ vars.FORGE_SENSITIVE_PATHS }}
+          FORGE_AWAIT: "1"
+          FORGE_TOKEN_BUDGET: "3300"
+          AWAIT_INTERVAL: "20"
+          AWAIT_FIND_TRIES: "9"
+          AWAIT_MAX: "5400"
+          FORGE_MAX_STAGES: "12"
+          DOTNET_NOLOGO: "1"
+          DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+        run: dotnet run --file src/agent/forge/orchestrate.cs

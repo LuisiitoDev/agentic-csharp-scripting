@@ -9,6 +9,9 @@ interface IChangeHost
 
     Task<ProposalHead> HeadOfAsync(string repository, string number, CancellationToken ct);
 
+    // The paths a change proposal changes, across all pages.
+    Task<IReadOnlyList<string>> ChangedFilesAsync(string repository, string number, CancellationToken ct);
+
     // The comments of an issue or a change proposal, across all pages.
     Task<IReadOnlyList<Comment>> CommentsAsync(string repository, string number, CancellationToken ct);
 
