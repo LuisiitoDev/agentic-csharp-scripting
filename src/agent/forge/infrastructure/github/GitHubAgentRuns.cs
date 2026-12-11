@@ -11,8 +11,7 @@ sealed class GitHubAgentRuns(GitHubClient client, string engineRepository, strin
     public async Task DispatchAsync(string workflowFile, IReadOnlyDictionary<string, string> inputs, CancellationToken ct)
     {
         var (owner, name) = GitHubCall.Split(engineRepository);
-        var request = new CreateWorkflowDispatch(engineRef);
-        foreach (var (key, value) in inputs) request.Inputs.Add(key, value);
+        var request = new CreateWorkflowDispatch(engineRef) { Inputs = inputs.ToDictionary(pair => pair.Key, pair => (object)pair.Value) };
         await GitHubCall.CallVoid("workflow dispatch", ct,
             () => client.Actions.Workflows.CreateDispatch(owner, name, workflowFile, request));
     }
