@@ -56,6 +56,20 @@ static class AgentYaml
         return "";
     }
 
+    // `key: value  # comment` as a flat scalar, without quotes. "" when the key is absent.
+    public static string YamlField(List<string> lines, string key)
+    {
+        var keyLine = new Regex("^" + Escape(key) + ":");
+        var keyValue = new Regex("^" + Escape(key) + ":" + PyCompat.Space + "*");
+        foreach (var line in lines)
+        {
+            if (!keyLine.IsMatch(line)) continue;
+            var value = PyCompat.Strip(Regex.Replace(keyValue.Replace(line, "", 1), PyCompat.Space + "+#.*$", ""));
+            return Regex.Replace(value, "^\"|\"$", "");
+        }
+        return "";
+    }
+
     static string Scalar(string value)
     {
         value = PyCompat.Strip(Regex.Replace(value, PyCompat.Space + "+#.*$", ""));

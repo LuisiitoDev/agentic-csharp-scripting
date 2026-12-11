@@ -1,6 +1,6 @@
 name: forge-qa-claude
-# The qa agent on Claude Code (see forge-agent-claude.yml and ADR-0022). Started by hand from the Actions tab: this
-# repository has no orchestrator yet.
+# The qa agent on Claude Code (see forge-agent-claude.yml and ADR-0022). Started by forge-orchestrator.yml, or by hand from
+# the Actions tab.
 run-name: "forge-qa-claude ${{ inputs.target }}#${{ inputs.issue }}"
 on:
   workflow_dispatch:

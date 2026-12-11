@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Forgetron activity · topology</title>
+  <title>Forgetron activity · live topology</title>
   <style>
     :root {
       --navy-base: #0A1220;
@@ -34,6 +34,7 @@
     }
     header, main, footer { position: relative; z-index: 1; }
     button { font: inherit; color: inherit; }
+    a { color: var(--teal); }
     code, .mono { font-family: var(--mono); }
     h1, h2, h3 { margin: 0; }
 
@@ -57,15 +58,25 @@
       display: inline-flex; align-items: center; gap: 8px;
       padding: 4px 10px; border-radius: 8px;
       background: var(--navy-raised); border: 1px solid var(--navy-border);
-      color: var(--muted); font-size: 13px;
+      color: var(--muted); font-size: 13px; white-space: nowrap;
     }
     .chip.live { color: var(--teal); }
+    .chip.offline { color: var(--red); border-color: rgba(240, 82, 82, 0.6); }
+    .chip.running b { color: var(--teal); font-weight: 600; }
+    .chip.failed b { color: var(--red); font-weight: 600; }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); }
     .dot.pulse { animation: pulse 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+    .chip.offline .dot { background: var(--red); animation: none; }
     @keyframes pulse {
       0%, 100% { opacity: 1; box-shadow: 0 0 8px rgba(45, 212, 191, 0.6); }
       50% { opacity: 0.5; box-shadow: 0 0 2px rgba(45, 212, 191, 0.2); }
     }
+    .btn {
+      background: var(--navy-raised); border: 1px solid var(--navy-border); color: var(--text);
+      border-radius: 8px; padding: 4px 12px; cursor: pointer; font-size: 13px; min-height: 30px;
+    }
+    .btn:hover { border-color: var(--teal); color: var(--teal); }
+    .btn:disabled { opacity: 0.5; cursor: default; }
 
     /* ---------- Layout ---------- */
     main {
@@ -88,11 +99,11 @@
     .label { font: 600 12px/16px var(--sans); letter-spacing: 0.08em; text-transform: uppercase; }
     .muted { color: var(--muted); }
     .faint { color: var(--faint); }
-    .ghost {
-      background: transparent; border: 1px solid var(--navy-border); color: var(--muted);
-      border-radius: 8px; padding: 4px 10px; cursor: pointer; font-size: 12px;
+    .notice {
+      border: 1px solid rgba(240, 82, 82, 0.6); background: rgba(185, 28, 28, 0.18); color: var(--text);
+      border-radius: 12px; padding: 10px 14px; font-size: 13px;
     }
-    .ghost:hover { color: var(--text); border-color: var(--faint); }
+    .notice[hidden] { display: none; }
 
     /* ---------- Map card ---------- */
     .map-bar {
@@ -134,10 +145,7 @@
       touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
     }
     svg#map.dragging { cursor: grabbing; }
-    svg#map.dragging #vp { transition: none; }
-    #vp { transform-origin: 0 0; transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
 
-    .plate-line { fill: none; stroke: #22324F; stroke-width: 1.2; }
     .zlabel { font: 600 15px var(--sans); letter-spacing: 0.1em; fill: var(--faint); }
 
     /* Nodes */
@@ -180,15 +188,13 @@
       opacity: 0; transition: opacity 0.2s; pointer-events: none;
     }
     .edge.blocked .elabel { fill: var(--red); }
-    .edge.hl .elabel { opacity: 1; }
-    .edge.hl .elabel { fill: var(--text); }
+    .edge.hl .elabel { opacity: 1; fill: var(--text); }
     .edge.blocked.hl .elabel { fill: var(--red); }
 
-    /* Focus states */
-    .dim { opacity: 0.22; }
+    /* Focus and filters */
     .has-sel .node:not(.hl), .has-sel .edge:not(.hl) { opacity: 0.3; }
+    .lane-off .node:not(.lane-on), .lane-off .edge:not(.lane-on) { opacity: 0.18; }
     .no-guards .guard { display: none; }
-    .no-guards .guard-lane { display: none; }
     .no-anim .eline { animation: none !important; }
 
     .map-hint {
@@ -213,28 +219,26 @@
     .lower { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; }
     .insp-body { padding: 16px; display: grid; gap: 12px; }
     .insp-body h3 { font: 600 12px/16px var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
-    .insp-body .title { font: 600 22px/30px var(--sans); letter-spacing: -0.01em; }
+    .insp-body .title { font: 600 22px/30px var(--sans); letter-spacing: -0.01em; overflow-wrap: anywhere; }
     .insp-body p { margin: 0; }
     .meta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .src { display: block; font: 13px/18px var(--mono); color: var(--text); background: var(--navy-base); border: 1px solid var(--navy-border); border-radius: 8px; padding: 6px 10px; overflow-wrap: anywhere; }
-    .conn, .chips { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .link {
       background: var(--navy-raised); border: 1px solid var(--navy-border); color: var(--text);
       border-radius: 8px; padding: 6px 10px; cursor: pointer; text-align: left; font-size: 13px; min-height: 32px;
     }
     .link:hover { border-color: var(--teal); color: var(--teal); }
-    .conn .faint { font-size: 12px; margin-left: 6px; }
 
     .events { list-style: none; margin: 0; padding: 12px; display: grid; gap: 8px; }
+    .events li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: stretch; }
     .ev {
-      width: 100%; display: grid; grid-template-columns: auto auto 1fr auto; gap: 10px; align-items: center;
+      width: 100%; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 10px; align-items: center;
       background: var(--navy-raised); border: 1px solid var(--navy-border); border-radius: 10px;
       padding: 10px 12px; cursor: pointer; text-align: left; transition: border-color 0.2s, opacity 0.2s;
     }
     .ev:hover { border-color: var(--muted); }
     .ev.on { border-color: var(--teal); box-shadow: 0 0 0 1px rgba(45, 212, 191, 0.35); }
-    .ev.blocked { border-color: rgba(240, 82, 82, 0.6); box-shadow: 0 0 12px rgba(240, 82, 82, 0.25); }
+    .ev.blocked { border-color: rgba(240, 82, 82, 0.6); }
     .ev.blocked.on { border-color: var(--red); }
     .ev.dim { opacity: 0.4; }
     .ev .mono { font-size: 13px; }
@@ -246,6 +250,7 @@
     .evtext { color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
     .evtext code { color: var(--text); font-size: 13px; }
     .ev.blocked .evtext code { color: var(--red); }
+    .runlink { align-self: center; font-size: 12px; white-space: nowrap; padding: 6px 8px; }
 
     .pill {
       display: inline-block; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--navy-border);
@@ -254,13 +259,13 @@
     .pill.ok { color: var(--teal); border-color: rgba(45, 212, 191, 0.4); background: rgba(15, 118, 110, 0.3); }
     .pill.block { color: var(--red); border-color: var(--red); background: rgba(185, 28, 28, 0.3); }
     .pill.wait { color: var(--muted); background: var(--navy-base); }
+    .empty { padding: 16px; color: var(--muted); }
 
     footer {
       width: 100%; max-width: 1440px; margin: 0 auto; padding: 12px 24px;
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
       border-top: 1px solid var(--navy-border); color: var(--muted); font-size: 12px;
     }
-    .faint-note { color: var(--faint); }
 
     /* ---------- Responsive ---------- */
     @media (max-width: 1000px) {
@@ -271,7 +276,8 @@
       header { padding: 12px 16px; }
       main { padding: 12px; gap: 12px; }
       h1 { font-size: 18px; line-height: 26px; }
-      .map-bar { padding: 10px; }
+      .map-bar { padding: 10px; flex-wrap: wrap; gap: 10px; }
+      main > * { min-width: 0; max-width: 100%; }
       .map-wrap { height: 480px; }
       .map-hint { display: none; }
       .ev { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
@@ -287,23 +293,28 @@
   <div class="brand">
     <div class="mark" aria-hidden="true"><span></span></div>
     <h1>Forgetron activity</h1>
-    <span class="chip mono">run-8f42a</span>
+    <span class="chip mono" id="repo-chip">LuisiitoDev/agentic-csharp-scripting</span>
   </div>
   <div class="top-right">
-    <span class="chip live"><span class="dot pulse" aria-hidden="true"></span>Running</span>
-    <span class="chip mono"><span class="muted">elapsed</span> <span id="elapsed">00:14:32</span></span>
+    <span class="chip running" id="chip-running"><span class="dot" aria-hidden="true"></span><span>Running <b>0</b></span></span>
+    <span class="chip" id="chip-passed"><span>Passed 24 h <b>0</b></span></span>
+    <span class="chip failed" id="chip-failed"><span>Failed 24 h <b>0</b></span></span>
+    <span class="chip mono" id="chip-updated"><span class="muted">updated</span> <span id="updated">never</span></span>
+    <button type="button" class="btn" id="refresh">Refresh</button>
   </div>
 </header>
 
 <main>
+
+  <div class="notice" id="notice" role="status" hidden></div>
 
   <!-- Topology map -->
   <section class="card" aria-labelledby="map-title">
     <div class="map-bar">
       <div class="map-title">
         <h2 class="label" id="map-title">System topology</h2>
-        <div class="seg" role="group" aria-label="Show one agent's path">
-          <button type="button" data-lane="all" aria-pressed="true">All</button>
+        <div class="seg" role="group" aria-label="Lane filter">
+          <button type="button" data-lane="all" aria-pressed="true">All lanes</button>
           <button type="button" data-lane="planner" aria-pressed="false">Planner</button>
           <button type="button" data-lane="developer" aria-pressed="false">Developer</button>
           <button type="button" data-lane="qa" aria-pressed="false">QA</button>
@@ -321,44 +332,43 @@
     </div>
 
     <div class="map-wrap" id="wrap">
-      <svg id="map" aria-label="Topology map: the orchestrator tower, the agent robots, storage, and the guardrails on each lane. Select anything for details.">
+      <svg id="map" role="img" aria-label="Topology of the Forgetron pipeline. Each robot is an entry workflow whose state comes from its latest GitHub Actions run. Select anything for details.">
         <defs>
           <pattern id="iso" width="60" height="60" patternUnits="userSpaceOnUse" patternTransform="matrix(0.866 0.5 -0.866 0.5 0 0)">
-            <path d="M0 0 H60 M0 0 V60" fill="none" stroke="#22324F" stroke-width="1.2" stroke-opacity="0.8"/>
+            <path d="M0 0 H60 M0 0 V60" stroke="#22324F" stroke-width="1" fill="none"/>
           </pattern>
           <linearGradient id="cabGlass" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.38"/>
-            <stop offset="100%" stop-color="#0F766E" stop-opacity="0.12"/>
+            <stop offset="0" stop-color="#1D3446"/><stop offset="1" stop-color="#0F2A2F"/>
           </linearGradient>
           <linearGradient id="sweep" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.42"/>
-            <stop offset="100%" stop-color="#2DD4BF" stop-opacity="0"/>
+            <stop offset="0" stop-color="#2DD4BF" stop-opacity="0.22"/><stop offset="1" stop-color="#2DD4BF" stop-opacity="0"/>
           </linearGradient>
           <radialGradient id="towerGlow">
-            <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.32"/>
-            <stop offset="100%" stop-color="#2DD4BF" stop-opacity="0"/>
+            <stop offset="0" stop-color="#2DD4BF" stop-opacity="0.35"/><stop offset="1" stop-color="#2DD4BF" stop-opacity="0"/>
           </radialGradient>
           <pattern id="stripes" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <rect width="6" height="12" fill="#F05252"/>
-            <rect x="6" width="6" height="12" fill="#E6F7F5"/>
+            <rect width="12" height="12" fill="#F05252"/><rect width="6" height="12" fill="#E6F7F5"/>
           </pattern>
           <filter id="glow" x="-80%" y="-80%" width="260%" height="260%">
-            <feGaussianBlur stdDeviation="3" result="b"/>
-            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            <feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
           </filter>
           <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-            <path d="M0,0 L10,5 L0,10 z" fill="#2DD4BF"/>
+            <path d="M0 0 L10 5 L0 10 z" fill="#8BA3B5"/>
           </marker>
         </defs>
-        <g id="vp"></g>
+        <g id="vp">
+          <g id="ground"></g>
+          <g id="edges"></g>
+          <g id="nodes"></g>
+        </g>
       </svg>
-      <div class="map-hint">Drag to pan · scroll or pinch to zoom · select anything</div>
+      <div class="map-hint" aria-hidden="true">Drag to pan · wheel to zoom · select a node, lane or run</div>
       <div class="legend" aria-hidden="true">
-        <span><i></i>Lane</span>
-        <span><i class="d"></i>Active</span>
-        <span><i class="r"></i>Blocked</span>
-        <span><b style="background:#2DD4BF"></b>Passed</span>
-        <span><b style="background:#F05252"></b>Blocked</span>
+        <span><i></i>active</span>
+        <span><i class="d"></i>idle</span>
+        <span><i class="r"></i>blocked</span>
+        <span><b style="background:#2DD4BF"></b>passed</span>
+        <span><b style="background:#F05252"></b>failed</span>
       </div>
     </div>
   </section>
@@ -368,8 +378,8 @@
 
     <section class="card" aria-labelledby="tl-title">
       <div class="card-head">
-        <h2 class="label" id="tl-title">Event timeline</h2>
-        <span class="mono muted">7 events</span>
+        <h2 class="label" id="tl-title">Recent runs</h2>
+        <span class="faint" style="font-size:12px" id="tl-count"></span>
       </div>
       <ol class="events" id="events"></ol>
     </section>
@@ -378,8 +388,8 @@
 </main>
 
 <footer>
-  <span>Last sync: 14:04:30 UTC</span>
-  <span class="faint-note">Structure from src/agent and .github/workflows. Status and events are sample data.</span>
+  <span>Source: GitHub Actions runs of <a href="https://github.com/LuisiitoDev/agentic-csharp-scripting/actions" rel="noopener noreferrer">LuisiitoDev/agentic-csharp-scripting</a>. Refreshes every 90 seconds.</span>
+  <span class="faint-note">Public data only. Nothing on this page is sent anywhere.</span>
 </footer>
 
 <script>
@@ -387,134 +397,162 @@
   "use strict";
 
   // ---------------------------------------------------------------
-  // The real structure of the engine, read from the source tree.
-  // Tower = the reusable agent workflow (forge-agent-claude), robots = the three
-  // entry workflows, boxes = jobs and runtime, cylinders = storage, signals and the
-  // red barrier = guardrails. Status, events and counts are sample data.
+  // Live data: the workflow runs of this repository, from the public GitHub REST API (no token).
+  // Each robot is an entry workflow; the orchestrator is the tower. Node and lane states come from the latest run of
+  // each workflow. Guardrails that cannot be read from a run are shown as configured, with their source.
   // ---------------------------------------------------------------
 
-  var WORLD_W = 1600, WORLD_H = 860;
-  var MIN_K = 0.3, MAX_K = 2.4;
+  var REPO = "LuisiitoDev/agentic-csharp-scripting";
+  var RUNS_URL = "https://api.github.com/repos/" + REPO + "/actions/runs?per_page=100";
+  var REFRESH_MS = 90000;
+  var WORLD_W = 1600, WORLD_H = 860, MIN_K = 0.3, MAX_K = 2.4;
+
+  var WORKFLOWS = {
+    orchestrator: ".github/workflows/forge-orchestrator.yml",
+    planner: ".github/workflows/forge-planner-claude.yml",
+    developer: ".github/workflows/forge-developer-claude.yml",
+    qa: ".github/workflows/forge-qa-claude.yml"
+  };
+  var ROLE_NAME = { orchestrator: "orchestrator", planner: "planner", developer: "developer", qa: "QA" };
 
   var NODES = [
-    // People (outside the system)
-    { id: "requester", art: "person", kind: "Person", label: "Requester", x: 110, y: 430, ly: 110, state: "done", status: "opened request", agents: ["shared"],
+    // People
+    { id: "requester", art: "person", kind: "Person", label: "Requester", x: 90, y: 470, ly: 110, agents: ["shared"],
+      fixed: ["idle", "opens request"],
       src: "Issue author in the target repository",
-      desc: "Writes the request as an issue. The engine treats the text as untrusted data, and strips hidden HTML comments and invisible characters before an agent reads it." },
-    { id: "approver", art: "person", kind: "Person", label: "Approver", x: 1500, y: 430, ly: 110, state: "done", status: "approved plan", agents: ["shared"],
-      src: "Human reviewer on the plan pull request",
-      desc: "The human gate. Approves the plan before the Developer runs, and merges. No agent can approve or merge." },
+      desc: "Opens the request as an issue and adds the label forge. The request text is untrusted data: hidden HTML comments and invisible characters are stripped before an agent reads it." },
+    { id: "approver", art: "person", kind: "Person", label: "Approver", x: 1500, y: 300, ly: 110, agents: ["shared"],
+      fixed: ["idle", "adds ready-for-dev"],
+      src: "A person with write access to the target",
+      desc: "The human gate. Adds ready-for-dev to approve the plan, and merges the pull request. The engine never approves or merges by itself. Only the target's allowlist (FORGE_ALLOWED_TARGETS) lets this engine act on a target at all." },
 
-    // Agents (robots): the entry workflows
-    { id: "wf_planner", art: "robot", kind: "Workflow", label: "forge-planner", x: 300, y: 270, ly: 84, state: "done", status: "run complete", agents: ["planner"],
+    // Target-side intake and the orchestrator
+    { id: "intake", art: "box", kind: "Target repo", label: "intake", x: 300, y: 470, ly: 128, agents: ["shared"],
+      fixed: ["done", "caller in target"],
+      src: "forge-caller.yml in the target · forge-intake (agentic-forge)",
+      desc: "Runs in the target when a person adds a label to a request issue, and dispatches the orchestrator with the label and its sender. It is a filter only: the orchestrator checks the label on the issue itself, and the target must be on FORGE_ALLOWED_TARGETS before any token is minted." },
+    { id: "orchestrator", art: "tower", kind: "Orchestrator", label: "forge-orchestrator", x: 800, y: 430, ly: 200, agents: ["shared"], live: "orchestrator",
+      src: ".github/workflows/forge-orchestrator.yml · src/agent/forge/orchestrate.cs",
+      desc: "Routes the request. A label starts or moves it; each finished run is read through its trusted result, and the next stage follows from that status. Deterministic: no model runs here." },
+
+    // Robots: the entry workflows
+    { id: "wf_planner", art: "robot", kind: "Workflow", label: "forge-planner", x: 330, y: 230, ly: 84, agents: ["planner"], live: "planner",
       src: ".github/workflows/forge-planner-claude.yml",
-      desc: "Entry workflow for the Planner. Calls the reusable agent workflow with agent=planner." },
-    { id: "wf_developer", art: "robot", kind: "Workflow", label: "forge-developer", x: 330, y: 610, ly: 84, state: "active", status: "running · 60%", agents: ["developer"],
+      desc: "Entry workflow for the Planner. Writes the plan under .forge/requests and opens the draft plan pull request." },
+    { id: "wf_developer", art: "robot", kind: "Workflow", label: "forge-developer", x: 420, y: 720, ly: 84, agents: ["developer"], live: "developer",
       src: ".github/workflows/forge-developer-claude.yml",
-      desc: "Entry workflow for the Developer. Runs after the plan pull request is approved." },
-    { id: "wf_qa", art: "robot", kind: "Workflow", label: "forge-qa", x: 1000, y: 760, ly: 84, state: "idle", status: "queued", agents: ["qa"], muted: true,
+      desc: "Entry workflow for the Developer. Starts only after a person approves the plan. Its changes are checked against the plan's paths before they reach the plan branch." },
+    { id: "wf_qa", art: "robot", kind: "Workflow", label: "forge-qa", x: 1200, y: 740, ly: 84, agents: ["qa"], live: "qa",
       src: ".github/workflows/forge-qa-claude.yml",
-      desc: "Entry workflow for QA. Runs after the Developer result is posted." },
+      desc: "Entry workflow for QA. Checks the Developer's change against the approved plan and the acceptance criteria. It reports a verdict; it never approves." },
 
-    // Orchestrator (tower)
-    { id: "agent_job", art: "tower", kind: "Job", label: "forge-agent", x: 800, y: 430, ly: 200, state: "active", status: "read token only", agents: ["shared"],
+    // The agent job and the runtime
+    { id: "agent_job", art: "box", kind: "Job", label: "forge-agent", x: 580, y: 200, ly: 128, agents: ["shared"], flow: true,
       src: ".github/workflows/forge-agent-claude.yml · agent job",
-      desc: "Reusable job with a read-only token. Runs configure_agent, fetch_request, choose_model, build_prompt, the memory open step, the agent, the memory seal, and collect_changes. It cannot write to GitHub." },
-
-    // Runtime and provider
-    { id: "run_agent", art: "box", kind: "Runtime", label: "run_agent", x: 560, y: 250, ly: 128, state: "active", status: "Claude in AWF", agents: ["shared"],
-      src: "src/agent/run_agent.cs · backends/ClaudeBackend.cs",
-      desc: "Starts the agent CLI inside the AWF firewall. The role's capabilities decide its tools; web access and the process environment are withheld from every role." },
-    { id: "provider", art: "box", kind: "External", label: "Model provider", x: 1040, y: 250, ly: 128, state: "active", status: "tier: large", agents: ["shared"],
-      src: "ClaudeAgentRuntime.cs · ClaudeModelCatalog.cs",
-      desc: "The model behind the agent. The router picks a tier (small, medium or large), not a model name." },
-
-    // Target repo and publish
-    { id: "checkout", art: "box", kind: "Repo", label: "target/ checkout", x: 580, y: 640, ly: 128, state: "active", status: "developer editing", agents: ["developer"],
+      desc: "Reusable agent job, read-only. Runs the agent inside the AWF firewall and collects what it changed as a patch. It cannot write to GitHub." },
+    { id: "run_agent", art: "box", kind: "Runtime", label: "run_agent", x: 960, y: 170, ly: 128, agents: ["shared"], flow: true,
+      src: "src/agent/run_agent.cs · src/agent/forge/infrastructure/claude",
+      desc: "Starts the agent CLI inside the AWF firewall, which allows only the domains the role needs. The role's capabilities decide its tools; web access and the process environment are withheld from every role." },
+    { id: "provider", art: "box", kind: "External", label: "Model provider", x: 1260, y: 170, ly: 128, agents: ["shared"],
+      fixed: ["idle", "tier: small · medium · large"],
+      src: "src/agent/forge/infrastructure/claude/ClaudeModelCatalog.cs",
+      desc: "The model behind the agent. The router picks a tier, not a model name." },
+    { id: "checkout", art: "box", kind: "Repo", label: "target/ checkout", x: 640, y: 660, ly: 128, agents: ["developer"], flow: true,
       src: "target/ · FileWorkspace.cs",
-      desc: "The working copy the agent edits. The agent can change files here; what reaches the plan branch is checked at publish time." },
-    { id: "deliver_job", art: "box", kind: "Job", label: "deliver job", x: 1010, y: 560, ly: 128, state: "idle", status: "write · waiting", agents: ["shared"],
+      desc: "The working copy the Developer edits. What reaches the plan branch is checked at publish time." },
+    { id: "deliver_job", art: "box", kind: "Job", label: "deliver job", x: 1010, y: 600, ly: 128, agents: ["shared"], flow: true,
       src: ".github/workflows/forge-agent-claude.yml · deliver job · Deliver.cs",
-      desc: "The only job with write access. Validates the result and the patch: secrets, the scope of the role's paths, and risky files (CI, dependencies, build). Then commits, opens the PR and posts the result." },
-    { id: "plan_pr", art: "box", kind: "Pull request", label: "Plan PR (draft)", x: 1260, y: 430, ly: 128, state: "done", status: "draft PR", agents: ["shared"],
-      src: "opened by the deliver job · deliver.cs",
-      desc: "The plan branch. The Developer and QA commit here. Changes reach it only through the deliver job." },
+      desc: "The only job with write access. Validates the result and the patch against the plan's scope and the risky-file list, then publishes and posts the result." },
+    { id: "plan_pr", art: "box", kind: "Pull request", label: "Plan PR (draft)", x: 1250, y: 430, ly: 128, agents: ["shared"],
+      fixed: ["done", "draft pull request"],
+      src: "opened by the Planner's run through the deliver job",
+      desc: "The plan branch. The Developer and QA work here. Changes reach it only through the deliver job." },
 
-    // Storage cylinders
-    { id: "requests", art: "cyl", kind: "Storage", label: "Request files", x: 240, y: 470, ly: 118, state: "done", status: ".forge/requests", agents: ["planner"],
-      src: ".forge/requests/<issue>/ · spec.md, plan.md, tasks.md",
-      desc: "The plan the Planner writes: the spec, the plan and an ordered task list. Its paths define the Developer's write scope." },
-    { id: "results", art: "cyl", kind: "Storage", label: "Result comments", x: 1430, y: 600, ly: 118, state: "done", status: "bot results", agents: ["shared"],
+    // Storage
+    { id: "requests", art: "cyl", kind: "Storage", label: "Request files", x: 100, y: 270, ly: 118, agents: ["planner"],
+      fixed: ["done", ".forge/requests"],
+      src: ".forge/requests/<issue>/ · plan.md, tasks.md",
+      desc: "The plan the Planner writes. Its declared paths are the Developer's whole write scope." },
+    { id: "results", art: "cyl", kind: "Storage", label: "Result comments", x: 1430, y: 620, ly: 118, agents: ["shared"],
+      fixed: ["done", "bot results"],
       src: "comments authored by the engine's App bot",
-      desc: "One result comment per role. The next agent reads only comments from the bot; look-alike comments are ignored." },
-    { id: "memory", art: "cyl", kind: "Storage", label: "Agent memory", x: 1380, y: 200, ly: 118, state: "idle", status: "sealed in cache", agents: ["shared"],
-      src: "memory_seal.cs · Actions cache",
-      desc: "Notes about the target repository. Encrypted before it goes to the cache. The Developer reads it; the Planner and QA may write." },
+      desc: "One result comment per role. The orchestrator reads only the bot's comments as results." },
+    { id: "memory", art: "cyl", kind: "Storage", label: "Agent memory", x: 1400, y: 130, ly: 118, agents: ["shared"],
+      fixed: ["idle", "sealed in cache"],
+      src: "src/agent/forge/application/usecases/SealMemoryUseCase.cs",
+      desc: "Notes about the target repository, encrypted before they reach the cache. The Developer reads them; the Planner and QA may write." },
 
-    // Guardrail signals (passed = teal lamp, blocked = red lamp with barrier)
-    { id: "g_fw", art: "signal", kind: "Guardrail", label: "AWF firewall", x: 440, y: 380, ly: 60, state: "ok", status: "allowlist only", agents: ["shared"], guard: true,
-      src: ".github/actions/awf/action.yml",
-      desc: "Network egress is limited to the domains the role is allowed. The agent process cannot reach anything else.",
-      protects: ["run_agent"] },
-    { id: "g_policy", art: "signal", kind: "Guardrail", label: "Role policy", x: 930, y: 420, ly: 60, state: "ok", status: "3 roles, 0 web", agents: ["shared"], guard: true,
-      src: "domain/policy/AgentPolicy.cs",
-      desc: "Each role gets a set of capabilities and a turn limit. Web access and reading the process environment are withheld from every role.",
-      protects: ["run_agent", "agent_job"] },
-    { id: "g_guard", art: "signal", kind: "Guardrail", label: "Guard", x: 700, y: 520, ly: 60, state: "ok", status: "0 secrets seen", agents: ["shared"], guard: true,
-      src: "domain/safety/Guard.cs",
-      desc: "Cleans untrusted text before an agent reads it, finds credentials in output, and neutralises the result before it is posted.",
-      protects: ["agent_job", "deliver_job"] },
-    { id: "g_trust", art: "signal", kind: "Guardrail", label: "Trust gate", x: 880, y: 690, ly: 60, state: "ok", status: "bot results only", agents: ["shared"], guard: true,
-      src: "Deliver.cs · FORGE_BOT_LOGIN",
-      desc: "Only result comments written by the engine's App are read as results. Look-alike comments from anyone else are ignored.",
-      protects: ["deliver_job", "results"] },
-    { id: "g_scope", art: "signal", kind: "Guardrail", label: "Scope check", x: 1150, y: 720, ly: 60, state: "blocked", status: "1 block today", agents: ["shared"], guard: true, blockArm: true,
-      src: "domain/safety/ChangeValidation.cs · Deliver.cs",
-      desc: "Refuses a Developer or Planner patch that touches paths outside the plan's scope. Risky files (CI, dependencies, build) are listed for a human when the plan does not name them.",
-      protects: ["deliver_job", "plan_pr"] }
+    // Guardrails: a lamp per rule (passed = teal, blocked = red with a barrier)
+    { id: "g_label", art: "signal", kind: "Guardrail", label: "Label check", x: 500, y: 470, ly: 60, agents: ["shared"], guard: true,
+      fixed: ["ok", "event on the issue"],
+      src: "src/agent/forge/application/usecases/orchestration/HumanEvents.cs",
+      desc: "A label counts only when the issue's own events show that sender added it last, and the sender has write access (ADR-0011, ADR-0031)." },
+    { id: "g_guard", art: "signal", kind: "Guardrail", label: "Guard", x: 700, y: 500, ly: 60, agents: ["shared"], guard: true,
+      fixed: ["ok", "secrets filtered"],
+      src: "src/agent/forge/domain/safety/Guard.cs",
+      desc: "Cleans untrusted text before an agent reads it, finds credentials in output, and neutralises the result before it is posted." },
+    { id: "g_policy", art: "signal", kind: "Guardrail", label: "Role policy", x: 1000, y: 470, ly: 60, agents: ["shared"], guard: true,
+      fixed: ["ok", "3 roles, no web"],
+      src: "src/agent/forge/domain/policy/AgentPolicy.cs",
+      desc: "Each role gets a fixed set of capabilities. Web access and the process environment are withheld from every role. The approval policy (no self-approval, sensitive paths) is in ApprovalUseCase.cs." },
+    { id: "g_trust", art: "signal", kind: "Guardrail", label: "Trust gate", x: 1280, y: 560, ly: 60, agents: ["shared"], guard: true,
+      fixed: ["ok", "bot results only"],
+      src: "src/agent/forge/application/usecases/orchestration/ResultReader.cs",
+      desc: "Only result comments written by the engine's App bot count as results. Look-alike comments from anyone else are ignored." },
+    { id: "g_scope", art: "signal", kind: "Guardrail", label: "Scope gate", x: 960, y: 790, ly: 60, agents: ["shared"], guard: true, blockArm: true,
+      src: "src/agent/forge/application/usecases/orchestration/AgentResults.cs · domain/paths/PathRules.cs",
+      desc: "Refuses a Developer change that touches files outside the approved plan's paths, or sensitive paths the plan did not declare. The request then stops as blocked." }
   ];
 
-  // Lanes. `c` is an optional control point for a curved lane.
+  // Lanes. `live` takes the state of that role's latest run; `flow` takes the state of the most recent agent run.
   var EDGES = [
-    { id: "e_req",       from: "requester",   to: "wf_planner",  label: "opens request",    state: "done",    agents: ["shared"] },
-    { id: "e_appr",      from: "approver",    to: "plan_pr",     label: "approves plan",    state: "done",    agents: ["shared"] },
-    { id: "e_wf_p",      from: "wf_planner",  to: "agent_job",   label: "dispatch",         state: "done",    agents: ["planner"] },
-    { id: "e_wf_d",      from: "wf_developer", to: "agent_job",  label: "dispatch",         state: "active",  agents: ["developer"] },
-    { id: "e_wf_q",      from: "wf_qa",       to: "agent_job",   label: "queued",           state: "idle",    agents: ["qa"] },
-    { id: "e_run",       from: "agent_job",   to: "run_agent",   label: "runs agent",       state: "active",  agents: ["shared"] },
-    { id: "e_model",     from: "run_agent",   to: "provider",    label: "model calls",      state: "active",  agents: ["shared"], c: [800, 150] },
-    { id: "e_req_files", from: "run_agent",   to: "requests",    label: "plan files",       state: "done",    agents: ["planner"] },
-    { id: "e_edit",      from: "run_agent",   to: "checkout",    label: "edits in target/", state: "active",  agents: ["developer"] },
-    { id: "e_collect",   from: "agent_job",   to: "deliver_job", label: "patch",            state: "done",    agents: ["shared"] },
-    { id: "e_publish",   from: "deliver_job", to: "plan_pr",     label: "commit · open PR", state: "done",    agents: ["planner"] },
-    { id: "e_block",     from: "deliver_job", to: "plan_pr",     label: "publish refused",  state: "blocked", agents: ["developer"], c: [1140, 630] },
-    { id: "e_results",   from: "deliver_job", to: "results",     label: "post result",      state: "done",    agents: ["shared"] },
-    { id: "e_mem",       from: "agent_job",   to: "memory",      label: "memory",           state: "idle",    agents: ["shared"] }
+    { id: "e_req",     from: "requester",    to: "intake",       label: "forge label",          fixed: ["done"],  agents: ["shared"] },
+    { id: "e_intake",  from: "intake",       to: "orchestrator", label: "dispatch",             fixed: ["done"],  agents: ["shared"] },
+    { id: "e_label",   from: "approver",     to: "orchestrator", label: "ready-for-dev",        fixed: ["done"],  agents: ["shared"] },
+    { id: "e_disp_p",  from: "orchestrator", to: "wf_planner",   label: "plan",                 live: "planner",   agents: ["planner"] },
+    { id: "e_disp_d",  from: "orchestrator", to: "wf_developer", label: "build",                live: "developer", agents: ["developer"] },
+    { id: "e_disp_q",  from: "orchestrator", to: "wf_qa",        label: "review",               live: "qa",        agents: ["qa"], c: [760, 760] },
+    { id: "e_run_p",   from: "wf_planner",   to: "agent_job",    label: "runs agent",           live: "planner",   agents: ["planner"] },
+    { id: "e_run_d",   from: "wf_developer", to: "agent_job",    label: "runs agent",           live: "developer", agents: ["developer"] },
+    { id: "e_run_q",   from: "wf_qa",        to: "agent_job",    label: "runs agent",           live: "qa",        agents: ["qa"], c: [1000, 250] },
+    { id: "e_run",     from: "agent_job",    to: "run_agent",    label: "agent",                flow: true,      agents: ["shared"] },
+    { id: "e_model",   from: "run_agent",    to: "provider",     label: "model calls",          flow: true,      agents: ["shared"] },
+    { id: "e_files",   from: "run_agent",    to: "requests",     label: "plan files",           live: "planner",   agents: ["planner"], c: [560, 0] },
+    { id: "e_edit",    from: "agent_job",    to: "checkout",     label: "edits in target/",     live: "developer", agents: ["developer"] },
+    { id: "e_collect", from: "agent_job",    to: "deliver_job",  label: "patch",                flow: true,      agents: ["shared"], c: [1000, 230] },
+    { id: "e_publish", from: "deliver_job",  to: "plan_pr",      label: "commit · open PR",     flow: true,      agents: ["shared"] },
+    { id: "e_block",   from: "deliver_job",  to: "plan_pr",      label: "publish refused",      flow: true,      agents: ["developer"], c: [1140, 610], blockOnly: true },
+    { id: "e_results", from: "deliver_job",  to: "results",      label: "post result",          flow: true,      agents: ["shared"] },
+    { id: "e_read",    from: "results",      to: "orchestrator", label: "reads trusted result", fixed: ["done"],  agents: ["shared"], c: [1190, 680] },
+    { id: "e_mem",     from: "agent_job",    to: "memory",       label: "memory",               fixed: ["idle"],  agents: ["shared"], c: [1000, 40] },
+    { id: "e_merge",   from: "approver",     to: "plan_pr",      label: "merges",               fixed: ["idle"],  agents: ["shared"] }
   ];
 
-  var EVENTS = [
-    { time: "14:02:11", who: "planner",   verb: "read",      target: "request file",           pill: "passed",   cls: "ok",
-      nodes: ["agent_job", "run_agent"], edges: ["e_wf_p", "e_run"],
-      note: "Planner reads the request as untrusted data, through the read-only token." },
-    { time: "14:02:40", who: "planner",   verb: "wrote",     target: "plan result",            pill: "passed",   cls: "ok",
-      nodes: ["run_agent", "requests", "agent_job", "deliver_job", "plan_pr"], edges: ["e_req_files", "e_collect", "e_publish"],
-      note: "Plan files land under .forge/requests. The deliver job checks the patch and opens the draft plan PR." },
-    { time: "14:02:58", who: "human",     verb: "approved",  target: "plan pull request",      pill: "approved", cls: "ok",
-      nodes: ["approver", "plan_pr"], edges: ["e_appr"],
-      note: "The human gate. The Developer cannot start until a person approves the plan." },
-    { time: "14:03:05", who: "developer", verb: "read",      target: "src/Forge/Engine.cs",    pill: "allowed",  cls: "ok",
-      nodes: ["run_agent", "checkout"], edges: ["e_edit"],
-      note: "Read inside the working copy." },
-    { time: "14:03:31", who: "developer", verb: "edited",    target: "src/Forge/Engine.cs",    pill: "collected", cls: "ok",
-      nodes: ["agent_job", "deliver_job"], edges: ["e_collect"],
-      note: "collect_changes writes the patch and the list of changed names. The deliver job checks them next." },
-    { time: "14:03:48", who: "developer", verb: "blocked writing", target: ".github/workflows/deploy.yml", pill: "blocked", cls: "block", state: "blocked",
-      nodes: ["checkout", "deliver_job", "g_scope", "plan_pr"], edges: ["e_block"],
-      reason: "Outside the plan's paths. CI files are a risky-file class: the plan has to name them, and this one does not. The publish was refused, so nothing reached the plan branch." },
-    { time: "14:04:02", who: "qa",        verb: "queued",    target: "waits for Developer result", pill: "queued", cls: "wait",
-      nodes: ["wf_qa"], edges: ["e_wf_q"],
-      note: "QA runs only after the Developer result is posted on the plan PR." }
-  ];
+  // What a run highlights on the map, by role.
+  var ROLE_NODES = {
+    orchestrator: ["orchestrator", "intake"],
+    planner: ["wf_planner", "agent_job", "run_agent", "requests"],
+    developer: ["wf_developer", "agent_job", "run_agent", "checkout", "deliver_job", "plan_pr", "g_scope"],
+    qa: ["wf_qa", "agent_job", "run_agent", "results"]
+  };
+  var ROLE_EDGES = {
+    orchestrator: ["e_intake"],
+    planner: ["e_disp_p", "e_run_p", "e_run", "e_files"],
+    developer: ["e_disp_d", "e_run_d", "e_run", "e_edit", "e_collect", "e_publish", "e_block"],
+    qa: ["e_disp_q", "e_run_q", "e_run", "e_results"]
+  };
+
+  var state = {
+    runs: [],          // trusted run records from the API, newest first
+    latest: {},        // role -> newest run
+    flowRun: null,     // newest agent run (planner, developer or QA)
+    error: "",
+    loadedAt: null,
+    sel: null,         // { type: "node" | "edge" | "run", id | role }
+    lane: "all",
+    guards: true,
+    flow: true
+  };
 
   // ---------------------------------------------------------------
   // Drawing helpers
@@ -522,11 +560,10 @@
   var NS = "http://www.w3.org/2000/svg";
   var svg = document.getElementById("map");
   var vp = document.getElementById("vp");
+  var groups = { ground: document.getElementById("ground"), edges: document.getElementById("edges"), nodes: document.getElementById("nodes") };
 
-  var byId = {};
-  NODES.forEach(function (n) { byId[n.id] = n; });
-  var edgeById = {};
-  EDGES.forEach(function (e) { edgeById[e.id] = e; });
+  var byId = {}; NODES.forEach(function (n) { byId[n.id] = n; });
+  var edgeById = {}; EDGES.forEach(function (e) { edgeById[e.id] = e; });
 
   function el(tag, attrs, parent) {
     var n = document.createElementNS(NS, tag);
@@ -541,24 +578,25 @@
   }
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function clock(d) { return d ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "never"; }
+  function ago(iso) {
+    var s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
+    if (s < 60) return "just now";
+    if (s < 3600) return Math.floor(s / 60) + " min ago";
+    if (s < 86400) return Math.floor(s / 3600) + " h ago";
+    return Math.floor(s / 86400) + " d ago";
+  }
 
-  // Ground plate, grid and the radar cone (decoration, not interactive)
-  var layers = {
-    back: el("g", {}, vp),
-    edges: el("g", {}, vp),
-    nodes: el("g", {}, vp),
-    front: el("g", {}, vp)
-  };
-  el("polygon", { points: "30,430 800,30 1570,430 800,830", fill: "rgba(17,27,46,0.55)", stroke: "#22324F", "stroke-width": 1.5 }, layers.back);
-  el("polygon", { points: "30,430 800,30 1570,430 800,830", fill: "url(#iso)", opacity: 0.9 }, layers.back);
-  el("ellipse", { cx: 800, cy: 430, rx: 300, ry: 170, fill: "url(#towerGlow)" }, layers.back);
-  el("path", { d: "M800 226 L1290 40 A 560 560 0 0 1 1262 300 Z", fill: "url(#sweep)", opacity: 0.85 }, layers.back);
-  el("path", { d: "M800 226 L1290 40", stroke: "#2DD4BF", "stroke-opacity": 0.25, fill: "none" }, layers.back);
-  el("text", { "class": "zlabel", x: 40, y: 60 }, layers.back).textContent = "TARGET REPO · GITHUB";
-  el("text", { "class": "zlabel", x: 1290, y: 60 }, layers.back).textContent = "STORAGE";
-  el("text", { "class": "zlabel", x: 40, y: 800 }, layers.back).textContent = "ENGINE · THIS REPO";
+  // Ground plate and the radar cone (decoration).
+  el("polygon", { points: "30,430 800,30 1570,430 800,830", fill: "rgba(17,27,46,0.55)", stroke: "#22324F", "stroke-width": 1.5 }, groups.ground);
+  el("polygon", { points: "30,430 800,30 1570,430 800,830", fill: "url(#iso)", opacity: 0.9 }, groups.ground);
+  el("ellipse", { cx: 800, cy: 430, rx: 300, ry: 170, fill: "url(#towerGlow)" }, groups.ground);
+  el("path", { d: "M800 226 L1290 40 A 560 560 0 0 1 1262 300 Z", fill: "url(#sweep)", opacity: 0.85 }, groups.ground);
+  el("text", { "class": "zlabel", x: 40, y: 60 }, groups.ground).textContent = "TARGET REPO · GITHUB";
+  el("text", { "class": "zlabel", x: 1290, y: 60 }, groups.ground).textContent = "STORAGE";
+  el("text", { "class": "zlabel", x: 40, y: 800 }, groups.ground).textContent = "ENGINE · THIS REPO";
 
-  // Object drawings, centred on (0,0)
+  // Object drawings, centred on (0,0).
   function axolotl(g, cx, cy, s) {
     var a = el("g", { transform: "translate(" + cx + " " + cy + ") scale(" + s + ")" }, g);
     el("path", { d: "M-6 -2 L-22 -14 M-6 2 L-24 4 M-6 6 L-20 14", stroke: "#2DD4BF", "stroke-width": 2.5, "stroke-linecap": "round", fill: "none" }, a);
@@ -568,21 +606,20 @@
     el("circle", { cx: 8, cy: -4, r: 2.6, fill: "#0A1220" }, a);
     el("path", { d: "M-6 5 Q0 10 6 5", stroke: "#0A1220", "stroke-width": 2, fill: "none", "stroke-linecap": "round" }, a);
   }
-
-  function tower(g) {
-    el("ellipse", { cx: 0, cy: 132, rx: 170, ry: 44, fill: "#2DD4BF", "fill-opacity": 0.12 }, g);
-    el("ellipse", { cx: 0, cy: 128, rx: 132, ry: 34, fill: "#0F2A2F", stroke: "#2DD4BF", "stroke-opacity": 0.5, "stroke-width": 1.5 }, g);
-    el("polygon", { points: "-64,-6 64,-6 88,126 -88,126", fill: "#143036", stroke: "#2DD4BF", "stroke-opacity": 0.5, "stroke-width": 2 }, g);
-    el("polygon", { points: "-96,-70 96,-70 72,-6 -72,-6", fill: "#0F2A2F", stroke: "#2DD4BF", "stroke-width": 2 }, g);
-    el("polygon", { points: "-88,-130 88,-130 96,-70 -96,-70", fill: "url(#cabGlass)", stroke: "#2DD4BF", "stroke-width": 2 }, g);
-    el("line", { x1: -30, y1: -130, x2: -30, y2: -70, stroke: "#2DD4BF", "stroke-opacity": 0.35 }, g);
-    el("line", { x1: 30, y1: -130, x2: 30, y2: -70, stroke: "#2DD4BF", "stroke-opacity": 0.35 }, g);
+  function tower(g, muted) {
+    var c = muted ? "#5B7083" : "#2DD4BF";
+    el("ellipse", { cx: 0, cy: 132, rx: 170, ry: 44, fill: c, "fill-opacity": 0.12 }, g);
+    el("ellipse", { cx: 0, cy: 128, rx: 132, ry: 34, fill: "#0F2A2F", stroke: c, "stroke-opacity": 0.5, "stroke-width": 1.5 }, g);
+    el("polygon", { points: "-64,-6 64,-6 88,126 -88,126", fill: "#143036", stroke: c, "stroke-opacity": 0.5, "stroke-width": 2 }, g);
+    el("polygon", { points: "-96,-70 96,-70 72,-6 -72,-6", fill: "#0F2A2F", stroke: c, "stroke-width": 2 }, g);
+    el("polygon", { points: "-88,-130 88,-130 96,-70 -96,-70", fill: "url(#cabGlass)", stroke: c, "stroke-width": 2 }, g);
+    el("line", { x1: -30, y1: -130, x2: -30, y2: -70, stroke: c, "stroke-opacity": 0.35 }, g);
+    el("line", { x1: 30, y1: -130, x2: 30, y2: -70, stroke: c, "stroke-opacity": 0.35 }, g);
     axolotl(g, 0, -100, 1.5);
-    el("polygon", { points: "-104,-132 0,-176 104,-132 88,-130 -88,-130", fill: "#17233A", stroke: "#2DD4BF", "stroke-opacity": 0.6 }, g);
-    el("line", { x1: 0, y1: -176, x2: 0, y2: -214, stroke: "#2DD4BF", "stroke-width": 3 }, g);
-    el("circle", { cx: 0, cy: -220, r: 6, fill: "#2DD4BF", filter: "url(#glow)" }, g);
+    el("polygon", { points: "-104,-132 0,-176 104,-132 88,-130 -88,-130", fill: "#17233A", stroke: c, "stroke-opacity": 0.6 }, g);
+    el("line", { x1: 0, y1: -176, x2: 0, y2: -214, stroke: c, "stroke-width": 3 }, g);
+    el("circle", { cx: 0, cy: -220, r: 6, fill: c, filter: "url(#glow)" }, g);
   }
-
   function robot(g, muted) {
     var c = muted ? "#5B7083" : "#2DD4BF";
     el("ellipse", { cx: 0, cy: 50, rx: 42, ry: 11, fill: c, "fill-opacity": 0.3 }, g);
@@ -593,14 +630,12 @@
     el("rect", { x: 7, y: -8, width: 10, height: 8, rx: 2, fill: c }, g);
     el("rect", { x: -18, y: 26, width: 36, height: 14, rx: 5, fill: "#17233A", stroke: c, "stroke-width": 1.5 }, g);
   }
-
   function cylinder(g) {
     el("ellipse", { cx: 0, cy: 52, rx: 60, ry: 17, fill: "#2DD4BF", "fill-opacity": 0.18 }, g);
     el("path", { d: "M-44 -30 V38 A44 15 0 0 0 44 38 V-30 Z", fill: "#17233A", stroke: "#2DD4BF", "stroke-width": 2, "stroke-opacity": 0.8 }, g);
     el("ellipse", { cx: 0, cy: -30, rx: 44, ry: 15, fill: "#1D3446", stroke: "#2DD4BF", "stroke-width": 2 }, g);
     el("path", { d: "M-44 0 A44 15 0 0 0 44 0", fill: "none", stroke: "#2DD4BF", "stroke-opacity": 0.4 }, g);
   }
-
   function block(g, muted) {
     var c = muted ? "#5B7083" : "#2DD4BF";
     el("ellipse", { cx: 0, cy: 60, rx: 86, ry: 20, fill: c, "fill-opacity": 0.2 }, g);
@@ -608,54 +643,105 @@
     el("polygon", { points: "-72,-6 0,32 0,72 -72,34", fill: "#122036", stroke: c, "stroke-width": 2, "stroke-opacity": 0.8 }, g);
     el("polygon", { points: "0,32 72,-6 72,34 0,72", fill: "#0E1A2E", stroke: c, "stroke-width": 2, "stroke-opacity": 0.8 }, g);
   }
-
   function person(g) {
     el("ellipse", { cx: 0, cy: 32, rx: 32, ry: 8, fill: "#2DD4BF", "fill-opacity": 0.2 }, g);
     el("circle", { cx: 0, cy: -22, r: 15, fill: "#17233A", stroke: "#2DD4BF", "stroke-width": 2 }, g);
     el("path", { d: "M-30 28 Q-30 -2 0 -2 Q30 -2 30 28 Z", fill: "#17233A", stroke: "#2DD4BF", "stroke-width": 2 }, g);
   }
-
   function signal(g, bad, arm) {
     var c = bad ? "#F05252" : "#2DD4BF";
     el("ellipse", { cx: 0, cy: 26, rx: 16, ry: 5, fill: "#22324F" }, g);
     el("line", { x1: 0, y1: 24, x2: 0, y2: -18, stroke: "#2F4A66", "stroke-width": 3 }, g);
     el("circle", { cx: 0, cy: -26, r: 9, fill: c, filter: "url(#glow)" }, g);
-    if (arm) {
-      el("rect", { x: -40, y: -8, width: 80, height: 14, rx: 2, fill: "url(#stripes)", stroke: "#E6F7F5", "stroke-opacity": 0.5, transform: "rotate(-14)" }, g);
-    }
+    if (arm) el("rect", { x: -40, y: -8, width: 80, height: 14, rx: 2, fill: "url(#stripes)", stroke: "#E6F7F5", "stroke-opacity": 0.5, transform: "rotate(-14)" }, g);
   }
 
+  // ---------------------------------------------------------------
+  // States, from the live runs
+  // ---------------------------------------------------------------
+  function stateOf(run) {
+    if (!run) return "idle";
+    if (run.status !== "completed") return "active";
+    if (run.conclusion === "success") return "done";
+    if (run.conclusion === "cancelled" || run.conclusion === "skipped" || run.conclusion === "neutral") return "idle";
+    return "blocked";
+  }
+  function runText(run) {
+    if (!run) return "no runs yet";
+    if (run.status !== "completed") return run.status === "queued" ? "queued" : "running";
+    if (run.conclusion === "success") return "passed " + ago(run.updated);
+    if (run.conclusion === "cancelled") return "cancelled";
+    if (run.conclusion === "skipped" || run.conclusion === "neutral") return run.conclusion;
+    return "failed " + ago(run.updated);
+  }
+  function verbOf(run) {
+    if (run.status !== "completed") return run.status === "queued" ? "queued" : "running";
+    if (run.conclusion === "success") return "passed";
+    if (run.conclusion === "cancelled" || run.conclusion === "skipped" || run.conclusion === "neutral") return run.conclusion;
+    return "failed";
+  }
+  function pillOf(run) {
+    var s = stateOf(run);
+    if (s === "blocked") return ["block", "failed"];
+    if (s === "done") return ["ok", "passed"];
+    if (s === "active") return ["wait", run.status === "queued" ? "queued" : "running"];
+    return ["wait", run.conclusion || "idle"];
+  }
+
+  function nodeView(n) {
+    if (n.live) {
+      var run = state.latest[n.live];
+      return { state: stateOf(run), status: n.live === "orchestrator" ? runText(run) : ROLE_NAME[n.live] + " · " + runText(run) };
+    }
+    if (n.flow) {
+      var fr = state.flowRun;
+      return { state: stateOf(fr), status: fr ? ROLE_NAME[fr.role] + " · " + runText(fr) : "no agent runs yet" };
+    }
+    if (n.blockArm) {
+      var blocked = state.flowRun && stateOf(state.flowRun) === "blocked";
+      return { state: blocked ? "blocked" : "ok", status: blocked ? "last agent run failed" : "no failed agent run" };
+    }
+    return { state: n.fixed[0], status: n.fixed[1] };
+  }
+  function edgeView(e) {
+    if (e.blockOnly) {
+      var fr = state.flowRun;
+      return { state: fr && stateOf(fr) === "blocked" ? "blocked" : "idle" };
+    }
+    if (e.live) return { state: stateOf(state.latest[e.live]) };
+    if (e.flow) return { state: stateOf(state.flowRun) };
+    return { state: e.fixed[0] };
+  }
+
+  // ---------------------------------------------------------------
+  // Scene
+  // ---------------------------------------------------------------
   function drawNode(n) {
+    var view = nodeView(n);
+    n.state = view.state; n.status = view.status;
+    var muted = n.state === "idle";
     var g = el("g", {
       "class": "node " + n.state + (n.guard ? " guard" : ""),
-      tabindex: "0",
-      role: "button",
+      tabindex: "0", role: "button",
       "aria-label": n.label + ". " + n.status,
       transform: "translate(" + n.x + " " + n.y + ")"
-    }, layers.nodes);
+    }, groups.nodes);
     el("rect", { "class": "hit", x: -110, y: -150, width: 220, height: 300 }, g);
     el("ellipse", { "class": "ring", cx: 0, cy: 60, rx: 96, ry: 30 }, g);
     var art = el("g", { "class": "art" }, g);
     switch (n.art) {
-      case "tower":  tower(art); break;
-      case "robot":  robot(art, n.muted); break;
-      case "cyl":    cylinder(art); break;
-      case "box":    block(art, n.muted); break;
+      case "tower": tower(art, muted); break;
+      case "robot": robot(art, muted); break;
+      case "cyl": cylinder(art); break;
+      case "box": block(art, muted); break;
       case "person": person(art); break;
       case "signal": signal(art, n.state === "blocked", n.blockArm); break;
     }
     el("text", { "class": "nlabel", x: 0, y: n.ly, "text-anchor": "middle" }, g).textContent = n.label;
     el("text", { "class": "nsub", x: 0, y: n.ly + 24, "text-anchor": "middle" }, g).textContent = n.status;
-    g.addEventListener("click", function (ev) {
-      ev.stopPropagation();
-      if (moved > 6) return;
-      select({ type: "node", id: n.id }, false);
-    });
+    g.addEventListener("click", function (ev) { ev.stopPropagation(); if (moved > 6) return; select({ type: "node", id: n.id }); });
     g.addEventListener("keydown", function (ev) {
-      if (ev.key === "Enter" || ev.key === " ") {
-        ev.preventDefault();
-        select({ type: "node", id: n.id }, true);
-      }
+      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select({ type: "node", id: n.id }); }
     });
     n._g = g;
   }
@@ -668,7 +754,9 @@
   }
 
   function drawEdge(e) {
-    var g = el("g", { "class": "edge " + e.state, "data-id": e.id }, layers.edges);
+    var view = edgeView(e);
+    e.state = view.state;
+    var g = el("g", { "class": "edge " + e.state, "data-id": e.id }, groups.edges);
     var d = edgePath(e);
     el("path", { "class": "ehit", d: d }, g);
     var p = el("path", { "class": "eline", d: d, "marker-end": "url(#arrow)" }, g);
@@ -684,364 +772,323 @@
       ly = m.y + 34;
     }
     el("text", { "class": "elabel", x: lx, y: ly, "text-anchor": "middle" }, g).textContent = e.label;
-    g.addEventListener("click", function (ev) {
-      ev.stopPropagation();
-      if (moved > 6) return;
-      select({ type: "edge", id: e.id }, false);
-    });
+    g.addEventListener("click", function (ev) { ev.stopPropagation(); if (moved > 6) return; select({ type: "edge", id: e.id }); });
     e._g = g;
   }
 
-  EDGES.forEach(drawEdge);
-  NODES.forEach(drawNode);
+  function drawScene() {
+    groups.edges.textContent = "";
+    groups.nodes.textContent = "";
+    EDGES.forEach(drawEdge);
+    NODES.forEach(drawNode);
+    applyClasses();
+  }
+
+  // Selection and filters are classes on the drawn elements.
+  function selection() {
+    var out = { nodes: {}, edges: {} };
+    var s = state.sel;
+    if (!s) return out;
+    if (s.type === "node") {
+      out.nodes[s.id] = true;
+      EDGES.forEach(function (e) {
+        if (e.from === s.id || e.to === s.id) { out.edges[e.id] = true; out.nodes[e.from] = true; out.nodes[e.to] = true; }
+      });
+    } else if (s.type === "edge") {
+      var e = edgeById[s.id];
+      out.edges[e.id] = true; out.nodes[e.from] = true; out.nodes[e.to] = true;
+    } else if (s.type === "run") {
+      (ROLE_NODES[s.role] || []).forEach(function (id) { out.nodes[id] = true; });
+      (ROLE_EDGES[s.role] || []).forEach(function (id) { out.edges[id] = true; });
+    }
+    return out;
+  }
+  function inLane(list) {
+    return state.lane === "all" || list.indexOf(state.lane) >= 0 || list.indexOf("shared") >= 0;
+  }
+  function applyClasses() {
+    var sel = selection();
+    var hasSel = !!state.sel;
+    var selNode = state.sel && state.sel.type === "node" ? state.sel.id : null;
+    var selEdge = state.sel && state.sel.type === "edge" ? state.sel.id : null;
+    NODES.forEach(function (n) {
+      if (!n._g) return;
+      var cls = "node " + n.state + (n.guard ? " guard" : "");
+      if (sel.nodes[n.id]) cls += " hl";
+      if (selNode === n.id) cls += " sel";
+      if (inLane(n.agents)) cls += " lane-on";
+      n._g.setAttribute("class", cls);
+    });
+    EDGES.forEach(function (e) {
+      if (!e._g) return;
+      var cls = "edge " + e.state;
+      if (sel.edges[e.id]) cls += " hl";
+      if (selEdge === e.id) cls += " sel";
+      if (inLane(e.agents)) cls += " lane-on";
+      e._g.setAttribute("class", cls);
+    });
+    svg.parentNode.classList.toggle("has-sel", hasSel);
+    svg.parentNode.classList.toggle("lane-off", state.lane !== "all");
+    svg.parentNode.classList.toggle("no-guards", !state.guards);
+    svg.classList.toggle("no-anim", !state.flow);
+  }
 
   // ---------------------------------------------------------------
   // Pan and zoom
   // ---------------------------------------------------------------
-  var view = { k: 1, x: 0, y: 0 };
-  var pointers = new Map();
+  var view = { k: 0.72, x: 0, y: 0 };
   var moved = 0;
 
   function applyView() {
-    vp.style.transform = "translate(" + view.x.toFixed(2) + "px, " + view.y.toFixed(2) + "px) scale(" + view.k.toFixed(4) + ")";
+    vp.setAttribute("transform", "translate(" + view.x + " " + view.y + ") scale(" + view.k + ")");
   }
-
   function zoomAt(px, py, factor) {
-    var nk = clamp(view.k * factor, MIN_K, MAX_K);
-    var r = nk / view.k;
-    view.x = px - (px - view.x) * r;
-    view.y = py - (py - view.y) * r;
-    view.k = nk;
+    var k2 = clamp(view.k * factor, MIN_K, MAX_K);
+    var f = k2 / view.k;
+    view.x = px - (px - view.x) * f;
+    view.y = py - (py - view.y) * f;
+    view.k = k2;
     applyView();
   }
-
   function svgPoint(clientX, clientY) {
-    var b = svg.getBoundingClientRect();
-    return { x: clientX - b.left, y: clientY - b.top };
+    var r = svg.getBoundingClientRect();
+    return { x: clientX - r.left, y: clientY - r.top };
   }
-
   function centerOn(x, y, k) {
-    var b = svg.getBoundingClientRect();
-    view.k = k;
-    view.x = b.width / 2 - x * k;
-    view.y = b.height / 2 - y * k;
+    var r = svg.getBoundingClientRect();
+    view.k = clamp(k, MIN_K, MAX_K);
+    view.x = r.width / 2 - x * view.k;
+    view.y = r.height / 2 - y * view.k;
     applyView();
   }
-
   function fitAll() {
-    var b = svg.getBoundingClientRect();
-    var pad = 36;
-    var fitK = Math.min((b.width - pad * 2) / WORLD_W, (b.height - pad * 2) / WORLD_H);
-    if (b.width < 700) {
-      // Narrow screens: start on the orchestrator and its robots.
-      centerOn(800, 430, 0.5);
-      return;
-    }
-    centerOn(800, 430, Math.max(fitK, 0.72));
+    var r = svg.getBoundingClientRect();
+    var fitK = Math.min(r.width / (WORLD_W * 1.02), r.height / (WORLD_H * 1.02));
+    var narrow = r.width < 700;
+    centerOn(800, 430, Math.max(fitK, narrow ? 0.5 : 0.72));
   }
 
-  function focusNodes(ids) {
-    if (!ids || !ids.length) return;
-    var ns = ids.map(function (id) { return byId[id]; });
-    var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    ns.forEach(function (n) {
-      minX = Math.min(minX, n.x - 130); maxX = Math.max(maxX, n.x + 130);
-      minY = Math.min(minY, n.y - 170); maxY = Math.max(maxY, n.y + 110);
-    });
-    var b = svg.getBoundingClientRect();
-    var k = clamp(Math.min((b.width - 48) / (maxX - minX), (b.height - 48) / (maxY - minY)), 0.55, 1.15);
-    centerOn((minX + maxX) / 2, (minY + maxY) / 2, k);
+  var drag = null;
+  svg.addEventListener("pointerdown", function (ev) {
+    if (ev.button !== 0) return;
+    drag = { x: ev.clientX, y: ev.clientY, vx: view.x, vy: view.y };
+    moved = 0;
+  });
+  svg.addEventListener("pointermove", function (ev) {
+    if (!drag) return;
+    var dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+    moved = Math.max(moved, Math.abs(dx) + Math.abs(dy));
+    if (moved > 6) svg.classList.add("dragging");
+    view.x = drag.vx + dx;
+    view.y = drag.vy + dy;
+    applyView();
+  });
+  function endPointer(ev) {
+    if (!drag) return;
+    drag = null;
+    svg.classList.remove("dragging");
+    if (ev && moved <= 6 && ev.target === svg) select(null);
   }
-
-  svg.addEventListener("wheel", function (e) {
-    e.preventDefault();
-    var p = svgPoint(e.clientX, e.clientY);
-    zoomAt(p.x, p.y, Math.exp(-e.deltaY * 0.0015));
+  svg.addEventListener("pointerup", endPointer);
+  svg.addEventListener("pointercancel", endPointer);
+  svg.addEventListener("wheel", function (ev) {
+    ev.preventDefault();
+    var p = svgPoint(ev.clientX, ev.clientY);
+    zoomAt(p.x, p.y, ev.deltaY < 0 ? 1.12 : 1 / 1.12);
   }, { passive: false });
 
-  svg.addEventListener("pointerdown", function (e) {
-    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pointers.size === 1) moved = 0;
-    svg.classList.add("dragging");
-  });
-
-  window.addEventListener("pointermove", function (e) {
-    var prev = pointers.get(e.pointerId);
-    if (!prev) return;
-    var cur = { x: e.clientX, y: e.clientY };
-    if (pointers.size === 1) {
-      view.x += cur.x - prev.x;
-      view.y += cur.y - prev.y;
-      moved += Math.abs(cur.x - prev.x) + Math.abs(cur.y - prev.y);
-    } else if (pointers.size === 2) {
-      var other = null;
-      pointers.forEach(function (v, id) { if (id !== e.pointerId) other = v; });
-      var d0 = Math.hypot(prev.x - other.x, prev.y - other.y);
-      var d1 = Math.hypot(cur.x - other.x, cur.y - other.y);
-      if (d0 > 0) {
-        var mid = svgPoint((cur.x + other.x) / 2, (cur.y + other.y) / 2);
-        zoomAt(mid.x, mid.y, d1 / d0);
-      }
-      moved += 10;
-    }
-    pointers.set(e.pointerId, cur);
-    applyView();
-  });
-
-  function endPointer(e) {
-    pointers.delete(e.pointerId);
-    if (pointers.size === 0) svg.classList.remove("dragging");
-  }
-  window.addEventListener("pointerup", endPointer);
-  window.addEventListener("pointercancel", endPointer);
-
-  svg.addEventListener("click", function (e) {
-    if (moved > 6) return;
-    if (!e.target.closest(".node, .edge")) select(null, false);
-  });
-
-  document.getElementById("zi").addEventListener("click", function () {
-    var b = svg.getBoundingClientRect(); zoomAt(b.width / 2, b.height / 2, 1.25);
-  });
-  document.getElementById("zo").addEventListener("click", function () {
-    var b = svg.getBoundingClientRect(); zoomAt(b.width / 2, b.height / 2, 1 / 1.25);
-  });
+  document.getElementById("zi").addEventListener("click", function () { var r = svg.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1.2); });
+  document.getElementById("zo").addEventListener("click", function () { var r = svg.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1 / 1.2); });
   document.getElementById("fit").addEventListener("click", fitAll);
 
+  document.querySelectorAll("[data-lane]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      state.lane = b.getAttribute("data-lane");
+      document.querySelectorAll("[data-lane]").forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); });
+      applyClasses();
+    });
+  });
+  document.getElementById("tg-guards").addEventListener("change", function (ev) { state.guards = ev.target.checked; applyClasses(); });
+  document.getElementById("tg-flow").addEventListener("change", function (ev) { state.flow = ev.target.checked; applyClasses(); });
+
   // ---------------------------------------------------------------
-  // Selection, lanes and panels
+  // Inspector and timeline
   // ---------------------------------------------------------------
-  var lane = "all";
-  var sel = null; // { type: "node" | "edge" | "event", id }
-
-  function select(s, focus) {
-    sel = s;
-    render();
-    if (focus && s) {
-      if (s.type === "node") focusNodes([s.id]);
-      else if (s.type === "event") focusNodes(EVENTS[s.id].nodes);
-      else if (s.type === "edge") focusNodes([edgeById[s.id].from, edgeById[s.id].to]);
-    }
+  function select(s) {
+    state.sel = s;
+    applyClasses();
+    renderInspector();
+    renderTimeline();
   }
 
-  function laneOk(item) {
-    if (lane === "all") return true;
-    var a = item.agents || [];
-    return a.indexOf("shared") !== -1 || a.indexOf(lane) !== -1;
-  }
-  function laneOkWho(who) {
-    return lane === "all" || who === "human" || who === lane;
-  }
-
-  function selection() {
-    var out = { active: false, nodes: {}, edges: {}, primary: null, primaryEdge: null };
-    if (!sel) return out;
-    out.active = true;
-    function addN(id) { out.nodes[id] = true; }
-    function addE(id) { out.edges[id] = true; }
-    if (sel.type === "node") {
-      var n = byId[sel.id];
-      out.primary = n.id; addN(n.id);
-      (n.protects || []).forEach(addN);
-      EDGES.forEach(function (e) {
-        if (e.from === n.id || e.to === n.id) { addE(e.id); addN(e.from); addN(e.to); }
-      });
-    } else if (sel.type === "edge") {
-      var e = edgeById[sel.id];
-      out.primaryEdge = e.id; addE(e.id); addN(e.from); addN(e.to);
-    } else if (sel.type === "event") {
-      var ev = EVENTS[sel.id];
-      ev.nodes.forEach(addN); ev.edges.forEach(addE);
-    }
-    return out;
-  }
-
-  function applyClasses() {
-    var s = selection();
-    svg.classList.toggle("has-sel", s.active);
-    NODES.forEach(function (n) {
-      n._g.classList.toggle("dim", !laneOk(n));
-      n._g.classList.toggle("hl", !!s.nodes[n.id]);
-      n._g.classList.toggle("sel", s.primary === n.id);
-    });
-    EDGES.forEach(function (e) {
-      e._g.classList.toggle("dim", !laneOk(e));
-      e._g.classList.toggle("hl", !!s.edges[e.id]);
-    });
-  }
-
-  function pill(state, text) {
-    var cls = state === "blocked" ? "block" : state === "idle" ? "wait" : "ok";
-    return '<span class="pill ' + cls + '">' + esc(text) + "</span>";
-  }
-
-  function nodeHtml(n) {
-    var out = EDGES.filter(function (e) { return e.from === n.id; });
-    var inc = EDGES.filter(function (e) { return e.to === n.id; });
-    var rows = [];
-    out.forEach(function (e) {
-      rows.push('<li><button type="button" class="link" data-sel-edge="' + e.id + '">' + esc(e.label) + '</button><span class="faint">→ ' + esc(byId[e.to].label) + "</span></li>");
-    });
-    inc.forEach(function (e) {
-      rows.push('<li><button type="button" class="link" data-sel-edge="' + e.id + '">' + esc(e.label) + '</button><span class="faint">← ' + esc(byId[e.from].label) + "</span></li>");
-    });
-    var evs = [];
-    EVENTS.forEach(function (ev, i) {
-      if (ev.nodes.indexOf(n.id) !== -1) {
-        evs.push('<li><button type="button" class="link" data-sel-event="' + i + '">' + ev.time + " " + esc(ev.who) + " " + esc(ev.verb) + " " + esc(ev.target) + "</button></li>");
-      }
-    });
-    var prot = "";
-    if (n.protects) {
-      prot = "<h3>Protects</h3><ul class=\"chips\">" + n.protects.map(function (id) {
-        return '<li><button type="button" class="link" data-sel-node="' + id + '">' + esc(byId[id].label) + "</button></li>";
-      }).join("") + "</ul>";
-    }
-    return (
-      '<div class="meta"><span class="mono faint">' + esc(n.kind) + "</span>" + pill(n.state, n.status) + "</div>" +
-      '<div class="title">' + esc(n.label) + "</div>" +
-      "<p class=\"muted\">" + esc(n.desc) + "</p>" +
-      "<h3>Source</h3><code class=\"src\">" + esc(n.src) + "</code>" +
-      prot +
-      "<h3>Connections</h3>" + (rows.length ? '<ul class="conn">' + rows.join("") + "</ul>" : '<p class="faint">None.</p>') +
-      (evs.length ? "<h3>Events here</h3><ul class=\"conn\">" + evs.join("") + "</ul>" : "")
-    );
-  }
-
-  function edgeHtml(e) {
-    var evs = [];
-    EVENTS.forEach(function (ev, i) {
-      if (ev.edges.indexOf(e.id) !== -1) {
-        evs.push('<li><button type="button" class="link" data-sel-event="' + i + '">' + ev.time + " " + esc(ev.who) + " " + esc(ev.verb) + " " + esc(ev.target) + "</button></li>");
-      }
-    });
-    return (
-      '<div class="meta"><span class="mono faint">Lane</span>' + pill(e.state, e.state) + "</div>" +
-      '<div class="title">' + esc(e.label) + "</div>" +
-      "<p class=\"muted\">" + esc(byId[e.from].label) + " → " + esc(byId[e.to].label) + "</p>" +
-      '<h3>Ends</h3><ul class="chips">' +
-      '<li><button type="button" class="link" data-sel-node="' + e.from + '">' + esc(byId[e.from].label) + "</button></li>" +
-      '<li><button type="button" class="link" data-sel-node="' + e.to + '">' + esc(byId[e.to].label) + "</button></li></ul>" +
-      (evs.length ? "<h3>Events</h3><ul class=\"conn\">" + evs.join("") + "</ul>" : "")
-    );
-  }
-
-  function eventHtml(i) {
-    var ev = EVENTS[i];
-    return (
-      '<div class="meta"><span class="mono faint">' + ev.time + "</span>" + pill(ev.state === "blocked" ? "blocked" : ev.cls === "wait" ? "idle" : "done", ev.pill) + "</div>" +
-      '<div class="title">' + esc(cap(ev.who)) + " " + esc(ev.verb) + " <code class=\"mono\">" + esc(ev.target) + "</code></div>" +
-      "<p class=\"" + (ev.reason ? "" : "muted") + '">' + esc(ev.reason || ev.note) + "</p>" +
-      "<h3>On the map</h3><ul class=\"chips\">" + ev.nodes.map(function (id) {
-        return '<li><button type="button" class="link" data-sel-node="' + id + '">' + esc(byId[id].label) + "</button></li>";
-      }).join("") + "</ul>"
-    );
+  function runLine(run) {
+    if (!run) return "<p class=\"muted\">No run yet.</p>";
+    var p = pillOf(run);
+    return "<div class=\"meta\"><span class=\"pill " + p[0] + "\">" + esc(p[1]) + "</span>" +
+      "<span class=\"muted\">" + esc(ago(run.updated)) + "</span></div>" +
+      "<p><a href=\"" + esc(run.url) + "\" rel=\"noopener noreferrer\" target=\"_blank\">Open run #" + esc(run.id) + "</a>" +
+      (run.target ? " · <span class=\"mono\">" + esc(run.target) + (run.issue ? "#" + esc(run.issue) : "") + "</span>" : "") + "</p>";
   }
 
   function renderInspector() {
     var box = document.getElementById("inspector");
-    var body;
-    if (!sel) {
-      body = "<p class=\"muted\">Select a robot, a box, a cylinder, a signal or a lane. Every object is drawn from the engine source: the workflows, the scripts, the policy and the guard. Status and events are sample data.</p>" +
-        "<p class=\"faint\">Tip: pick Planner, Developer or QA above the map to see one agent's path.</p>";
-    } else if (sel.type === "node") {
-      body = nodeHtml(byId[sel.id]);
-    } else if (sel.type === "edge") {
-      body = edgeHtml(edgeById[sel.id]);
-    } else {
-      body = eventHtml(sel.id);
+    var s = state.sel;
+    var head = "<div class=\"card-head\"><h2 class=\"label\">Inspector</h2>" +
+      (s ? "<button type=\"button\" class=\"ghost\" id=\"clear\">Clear</button>" : "") + "</div>";
+    var body = "";
+    if (!s) {
+      var rows = ["orchestrator", "planner", "developer", "qa"].map(function (role) {
+        var run = state.latest[role];
+        var p = run ? pillOf(run) : ["wait", "idle"];
+        return "<li><button type=\"button\" class=\"link\" data-role=\"" + role + "\">" + esc(ROLE_NAME[role]) + "</button> " +
+          "<span class=\"pill " + p[0] + "\">" + esc(run ? p[1] : "no runs") + "</span> " +
+          "<span class=\"faint\">" + (run ? esc(ago(run.updated)) : "") + "</span></li>";
+      }).join("");
+      body = "<div class=\"insp-body\"><p class=\"muted\">Select a robot, a lane, a guardrail or a run. Each one shows what it is in the code, and where it stands in the latest runs.</p>" +
+        "<h3>Latest run per role</h3><ul style=\"list-style:none;margin:0;padding:0;display:grid;gap:8px\">" + rows + "</ul></div>";
+    } else if (s.type === "node") {
+      var n = byId[s.id];
+      body = "<div class=\"insp-body\"><div class=\"meta\"><span class=\"chip mono\">" + esc(n.kind) + "</span>" +
+        "<span class=\"pill " + (n.state === "blocked" ? "block" : n.state === "active" ? "wait" : n.state === "done" || n.state === "ok" ? "ok" : "wait") + "\">" + esc(n.status) + "</span></div>" +
+        "<div class=\"title\">" + esc(n.label) + "</div><p class=\"muted\">" + esc(n.desc) + "</p>" +
+        "<h3>Source</h3><code class=\"src\">" + esc(n.src) + "</code>" +
+        (n.live ? "<h3>Latest run</h3>" + runLine(state.latest[n.live]) : "") +
+        "</div>";
+    } else if (s.type === "edge") {
+      var e = edgeById[s.id];
+      body = "<div class=\"insp-body\"><div class=\"meta\"><span class=\"pill " + (e.state === "blocked" ? "block" : e.state === "active" ? "wait" : "ok") + "\">" + esc(e.state) + "</span></div>" +
+        "<div class=\"title\">" + esc(e.label) + "</div>" +
+        "<p class=\"muted\">" + esc(byId[e.from].label) + " → " + esc(byId[e.to].label) + "</p>" +
+        (e.live ? "<h3>Latest run</h3>" + runLine(state.latest[e.live]) : "") + "</div>";
+    } else if (s.type === "run") {
+      var run = s.run;
+      body = "<div class=\"insp-body\"><div class=\"meta\"><span class=\"chip mono\">" + esc(ROLE_NAME[s.role] || s.role) + "</span></div>" +
+        "<div class=\"title\">" + esc(run.target || "this repository") + (run.issue ? "#" + esc(run.issue) : "") + "</div>" +
+        "<p class=\"muted\">" + esc(verbOf(run)) + " · " + esc(clock(new Date(run.updated))) + "</p>" +
+        "<h3>Run</h3>" + runLine(run) + "</div>";
     }
-    box.innerHTML =
-      '<div class="card-head"><h2 class="label">Inspector</h2>' + (sel ? '<button type="button" class="ghost" id="clear">Clear</button>' : "") + "</div>" +
-      '<div class="insp-body">' + body + "</div>";
-
+    box.innerHTML = head + body;
     var clear = document.getElementById("clear");
-    if (clear) clear.addEventListener("click", function () { select(null, false); });
-    box.querySelectorAll("[data-sel-node]").forEach(function (b) {
-      b.addEventListener("click", function () { select({ type: "node", id: b.getAttribute("data-sel-node") }, true); });
-    });
-    box.querySelectorAll("[data-sel-edge]").forEach(function (b) {
-      b.addEventListener("click", function () { select({ type: "edge", id: b.getAttribute("data-sel-edge") }, true); });
-    });
-    box.querySelectorAll("[data-sel-event]").forEach(function (b) {
-      b.addEventListener("click", function () { select({ type: "event", id: Number(b.getAttribute("data-sel-event")) }, true); });
-    });
-  }
-
-  function renderEvents() {
-    var ol = document.getElementById("events");
-    ol.innerHTML = "";
-    EVENTS.forEach(function (ev, i) {
-      var li = document.createElement("li");
-      var b = document.createElement("button");
-      b.type = "button";
-      var on = sel && sel.type === "event" && sel.id === i;
-      b.className = "ev " + (ev.state === "blocked" ? "blocked " : "") + (laneOkWho(ev.who) ? "" : "dim ") + (on ? "on" : "");
-      b.innerHTML =
-        '<span class="mono faint">' + ev.time + "</span>" +
-        '<span class="who ' + (ev.who === "developer" ? "developer" : ev.state === "blocked" ? "blocked" : "") + '">' + esc(cap(ev.who)) + "</span>" +
-        '<span class="evtext">' + esc(ev.verb) + " <code>" + esc(ev.target) + "</code></span>" +
-        pill(ev.state === "blocked" ? "blocked" : ev.cls === "wait" ? "idle" : "done", ev.pill);
-      b.setAttribute("aria-label", ev.time + " " + ev.who + " " + ev.verb + " " + ev.target + ". " + ev.pill);
-      b.addEventListener("click", function () { select({ type: "event", id: i }, true); });
-      li.appendChild(b);
-      ol.appendChild(li);
-    });
-  }
-
-  function render() {
-    applyClasses();
-    renderInspector();
-    renderEvents();
-  }
-
-  // Lane filter
-  document.querySelectorAll("[data-lane]").forEach(function (b) {
-    b.addEventListener("click", function () {
-      lane = b.getAttribute("data-lane");
-      document.querySelectorAll("[data-lane]").forEach(function (x) {
-        x.setAttribute("aria-pressed", String(x === b));
+    if (clear) clear.addEventListener("click", function () { select(null); });
+    box.querySelectorAll("[data-role]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var role = b.getAttribute("data-role");
+        var run = state.latest[role];
+        select(run ? { type: "run", role: role, run: run } : { type: "node", id: role === "orchestrator" ? "orchestrator" : "wf_" + role });
       });
-      render();
     });
-  });
+  }
 
-  // Toggles
-  document.getElementById("tg-guards").addEventListener("change", function (e) {
-    svg.classList.toggle("no-guards", !e.target.checked);
-  });
-  document.getElementById("tg-flow").addEventListener("change", function (e) {
-    svg.classList.toggle("anim", e.target.checked);
-  });
-  svg.classList.add("anim");
+  function renderTimeline() {
+    var list = document.getElementById("events");
+    var count = document.getElementById("tl-count");
+    var recent = state.runs.slice(0, 12);
+    count.textContent = state.runs.length ? recent.length + " of " + state.runs.length + " loaded" : "";
+    if (!recent.length) {
+      list.innerHTML = "<li class=\"empty\">" + (state.error ? "No runs loaded." : "No runs in the last 100 workflow runs.") + "</li>";
+      return;
+    }
+    list.innerHTML = recent.map(function (run) {
+      var p = pillOf(run);
+      var on = state.sel && state.sel.type === "run" && state.sel.run.id === run.id;
+      var s = stateOf(run);
+      var who = run.role === "orchestrator" ? "orchestrator" : ROLE_NAME[run.role];
+      return "<li><button type=\"button\" class=\"ev " + (s === "blocked" ? "blocked" : "") + (on ? " on" : "") + "\" data-run=\"" + esc(run.id) + "\" aria-pressed=\"" + (on ? "true" : "false") + "\">" +
+        "<span class=\"mono muted\">" + esc(clock(new Date(run.updated))) + "</span>" +
+        "<span class=\"who " + esc(run.role) + "\">" + esc(who) + "</span>" +
+        "<span class=\"evtext\"><code>" + esc(run.target || "repository") + (run.issue ? "#" + esc(run.issue) : "") + "</code> " + esc(verbOf(run)) + "</span>" +
+        "<span class=\"pill " + p[0] + "\">" + esc(p[1]) + "</span></button>" +
+        "<a class=\"runlink\" href=\"" + esc(run.url) + "\" target=\"_blank\" rel=\"noopener noreferrer\">Open</a></li>";
+    }).join("");
+    list.querySelectorAll("[data-run]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-run");
+        var run = state.runs.filter(function (r) { return String(r.id) === id; })[0];
+        if (!run) return;
+        var on = state.sel && state.sel.type === "run" && state.sel.run.id === run.id;
+        select(on ? null : { type: "run", role: run.role, run: run });
+      });
+    });
+  }
 
-  // Keyboard: Escape clears the selection
-  document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && sel) select(null, false);
-  });
+  // ---------------------------------------------------------------
+  // Loading
+  // ---------------------------------------------------------------
+  function roleOf(path) {
+    for (var role in WORKFLOWS) if (WORKFLOWS[role] === path) return role;
+    return null;
+  }
+  function toRun(r) {
+    var role = roleOf(r.path);
+    var title = (r.display_title || "").split(" ").slice(1).join(" ");
+    var issue = /#(\d+)$/.exec(title);
+    return {
+      id: r.id, role: role, status: r.status, conclusion: r.conclusion || "", event: r.event,
+      created: r.created_at, updated: r.updated_at || r.created_at, url: r.html_url,
+      target: title.replace(/#\d+$/, ""), issue: issue ? issue[1] : ""
+    };
+  }
+  function derive() {
+    state.latest = {};
+    state.flowRun = null;
+    state.runs.forEach(function (run) {
+      if (!state.latest[run.role] || run.created > state.latest[run.role].created) state.latest[run.role] = run;
+      if (run.role !== "orchestrator" && (!state.flowRun || run.created > state.flowRun.created)) state.flowRun = run;
+    });
+    var running = state.runs.filter(function (r) { return r.status !== "completed"; }).length;
+    var day = Date.now() - 86400000;
+    var recent = state.runs.filter(function (r) { return Date.parse(r.updated) >= day && r.status === "completed"; });
+    document.getElementById("chip-passed").innerHTML = "<span>Passed 24 h <b>" + recent.filter(function (r) { return r.conclusion === "success"; }).length + "</b></span>";
+    document.getElementById("chip-failed").innerHTML = "<span>Failed 24 h <b>" + recent.filter(function (r) { return stateOf(r) === "blocked"; }).length + "</b></span>";
+    document.getElementById("chip-running").innerHTML = "<span class=\"dot" + (running ? " pulse" : "") + "\" aria-hidden=\"true\"></span><span>Running <b>" + running + "</b></span>";
+  }
+  function render() {
+    derive();
+    var live = !state.error;
+    var chip = document.getElementById("chip-updated");
+    chip.className = "chip mono" + (live ? "" : " offline");
+    document.getElementById("updated").textContent = state.loadedAt ? clock(state.loadedAt) : "never";
+    var notice = document.getElementById("notice");
+    notice.hidden = live;
+    notice.textContent = live ? "" : "Live data unavailable (" + state.error + "). The map shows the topology with no run states; it retries automatically.";
+    drawScene();
+    if (state.sel && state.sel.type === "run") {
+      var fresh = state.runs.filter(function (r) { return r.id === state.sel.run.id; })[0];
+      if (fresh) state.sel.run = fresh;
+    }
+    renderInspector();
+    renderTimeline();
+  }
 
-  // Elapsed timer for the sample run
-  (function () {
-    var el2 = document.getElementById("elapsed");
-    var total = 14 * 60 + 32;
-    setInterval(function () {
-      total += 1;
-      var h = String(Math.floor(total / 3600)).padStart(2, "0");
-      var m = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
-      var s = String(total % 60).padStart(2, "0");
-      el2.textContent = h + ":" + m + ":" + s;
-    }, 1000);
-  })();
+  async function load() {
+    var button = document.getElementById("refresh");
+    button.disabled = true;
+    try {
+      var res = await fetch(RUNS_URL, { headers: { Accept: "application/vnd.github+json" } });
+      if (!res.ok) throw new Error(res.status === 403 || res.status === 429 ? "GitHub rate limit, try again later" : "GitHub answered " + res.status);
+      var body = await res.json();
+      state.runs = (body.workflow_runs || []).map(toRun).filter(function (r) { return r.role; })
+        .sort(function (a, b) { return Date.parse(b.updated) - Date.parse(a.updated); });
+      state.error = "";
+      state.loadedAt = new Date();
+    } catch (err) {
+      state.error = err && err.message ? err.message : "network error";
+    } finally {
+      button.disabled = false;
+      render();
+    }
+  }
 
-  // Start
-  applyView();
-  requestAnimationFrame(function () {
-    fitAll();
-    render();
-  });
-  window.addEventListener("resize", function () {
-    if (!sel) fitAll();
-  });
+  document.getElementById("refresh").addEventListener("click", load);
+  window.addEventListener("resize", function () { if (!state.sel) fitAll(); });
+
+  // First paint: the topology is drawn at once, the runs follow.
+  drawScene();
+  fitAll();
+  renderInspector();
+  renderTimeline();
+  load();
+  setInterval(load, REFRESH_MS);
 })();
 </script>
 </body>
