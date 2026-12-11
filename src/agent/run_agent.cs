@@ -14,6 +14,8 @@
 //   CODEX_API_KEY            Codex API key (AGENT=codex). Same handling as the Claude token
 //   AGENT_GH_TOKEN           optional read-only GitHub token, given to the agent as GH_TOKEN (the Reviewer)
 //   PROMPT_FILE, MODEL, ALLOWED_TOOLS, DISALLOWED_TOOLS, ALLOW_DOMAINS, MAX_TURNS, OUTPUT_FILE
+//   MCP_CONFIG               optional, Claude only. The MCP config JSON from configure_agent. It is written to a file
+//                            for --mcp-config and deleted afterwards; it must hold no secret, as the agent can read it
 //   RUNNER_TEMP, RUNNER_TOOL_CACHE, GITHUB_WORKSPACE   set by GitHub Actions
 //
 // Layout (dependencies point inward; this file is the composition root):
@@ -28,6 +30,7 @@ using System.Collections;
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
 // Squid access.log lines come in two shapes; both carry `<host>:443 ... CONNECT <code>`, and denied ones say TCP_DENIED.
@@ -65,6 +68,23 @@ string ShellQuote(string value)
     if (value.Length == 0) return "''";
     if (Regex.IsMatch(value, @"\A[A-Za-z0-9_@%+=:,./-]+\z")) return value;
     return "'" + value.Replace("'", "'\"'\"'") + "'";
+}
+
+// An MCP config is one object, {"mcpServers": {...}}, whose every server is an object with a command.
+bool IsMcpConfig(string text)
+{
+    JsonNode root;
+    try
+    {
+        root = JsonNode.Parse(text);
+    }
+    catch (JsonException)
+    {
+        return false;
+    }
+    if (root is not JsonObject top || top.Count != 1 || top["mcpServers"] is not JsonObject servers) return false;
+    return servers.All(pair => pair.Value is JsonObject server && server["command"] is JsonValue command
+        && command.TryGetValue<string>(out var name) && name.Length > 0);
 }
 
 // The command the container runs, every value quoted. It reads the prompt from a file in the workspace.
@@ -153,6 +173,8 @@ int Run(Dictionary<string, string> sourceEnv)
     var validationError = backend.Validate(env);
     if (validationError is not null) return Fail(validationError);
     if (!domainsPattern.IsMatch(env["ALLOW_DOMAINS"])) return Fail("bad allow-domains");
+    var mcpConfig = env.GetValueOrDefault("MCP_CONFIG") ?? "";
+    if (mcpConfig.Length > 0 && !IsMcpConfig(mcpConfig)) return Fail("bad mcp-config");
     foreach (var name in backend.Unsupported)
     {
         if (!string.IsNullOrEmpty(env.GetValueOrDefault(name)))
@@ -178,6 +200,9 @@ int Run(Dictionary<string, string> sourceEnv)
     var logs = Path.Combine(temp, "awf-logs");
     var script = Path.Combine(runDir, "run.sh");
     var resultFile = Path.Combine(runDir, $"{backend.Name}-last-message.txt");
+    var mcpFile = Path.Combine(runDir, "mcp.json");
+    // Set here only: the backend adds --mcp-config when this names a file, so no input can point it elsewhere.
+    env["MCP_CONFIG_FILE"] = mcpConfig.Length > 0 ? mcpFile : "";
 
     Directory.CreateDirectory(runDir);
     Directory.CreateDirectory(logs);
@@ -206,6 +231,10 @@ int Run(Dictionary<string, string> sourceEnv)
     {
         // The token goes to the container through a private file (mode 0600), never on a command line.
         WritePrivateFile(envPath, EnvFileText(backend, env), UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        if (mcpConfig.Length > 0)
+        {
+            WritePrivateFile(mcpFile, mcpConfig, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
         WritePrivateFile(script, RunnerScript(backend.Argv(binPath, env, resultFile), env["PROMPT_FILE"]),
             UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
 
@@ -239,7 +268,7 @@ int Run(Dictionary<string, string> sourceEnv)
     finally
     {
         // Delete the secret file and the generated files even when the run fails.
-        foreach (var path in new[] { envPath, script, resultFile })
+        foreach (var path in new[] { envPath, script, resultFile, mcpFile })
         {
             try
             {

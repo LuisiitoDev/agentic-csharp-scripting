@@ -24,7 +24,7 @@ The engine has three agents: `planner`, `developer` and `qa`. The BA agent is go
 ## Agent policy
 
 A role's policy is stated as capabilities in one table in `domain/policy/AgentPolicy.cs`, keyed by the role names in `domain/roles/Roles.cs` and read through `AgentPolicy.For`: read files, edit files, run commands, reach the
-model provider, reach the change host, reach package registries, make general network calls. Two capabilities,
+model provider, reach the change host, reach package registries, make general network calls, read memory, write memory. Two capabilities,
 web access and reading the process environment, are withheld from every role. No tool name, host, or permission
 syntax appears in the domain or the application layer. `infrastructure/claude/ClaudeAgentRuntime.cs` translates a policy
 into Claude Code's settings (tools, permission patterns, hosts), and it is the only place those names live.
@@ -58,14 +58,14 @@ No method or constructor takes more than four parameters. When an input has more
 
 | Folder | Contents | Depends on |
 | :--- | :--- | :--- |
-| `domain/` | Pure rules, no IO. `json/` (`Json`, `JObject`, `JNumber`), `contracts/` (`Contract`, `ContractError`, `Contracts`, `ResultBlock`, `Fence`, `AgentYaml`), `requests/` (`IssueRef`, `PlanRef`), `safety/` (`Guard`, `ChangeValidation`, `ProposedChange`), `routing/` (`ModelRouter`, `RoutingFacts`, `RoutingInput`, `Tier`), `policy/` (`AgentPolicy`, `Capability`), `roles/` (`Roles`), `prompts/` (`PromptBuilder`, `PromptRequest`), `text/` (`PyCompat`), `errors/` (one file per failure type). | nothing |
-| `application/ports/` | The ports the use cases need, and the records they return, one per file: `IChangeHost` (with `Comment`, `Snapshot`, `ProposalHead`), `IRepository`, `IWorkspace`, `IAgentRuntime` (with `RuntimeSettings`), `IModelCatalog`. Each is named by what it does (`DefaultBranch`, `PostComment`, `ComparePatch`, ...). | domain |
-| `application/` (shared) | `EnvVars`: the `Required` and `Optional` reads of the environment. `InputRules`: the shapes of a repository name and a number. | domain |
-| `application/usecases/` | The use cases: `FetchRequest`, `CollectChanges`, `Deliver`, and the `*UseCase` classes for configure, choose-model, build-prompt and validate-changes. Use cases never see a command, a flag, or a field of a host's JSON. | domain, ports, `application/` (shared) |
+| `domain/` | Pure rules, no IO. `json/` (`Json`, `JObject`, `JNumber`), `contracts/` (`Contract`, `ContractError`, `Contracts`, `ResultBlock`, `Fence`, `AgentYaml`), `requests/` (`IssueRef`, `PlanRef`), `safety/` (`Guard`, `ChangeValidation`, `ProposedChange`), `routing/` (`ModelRouter`, `RoutingFacts`, `RoutingInput`, `Tier`), `memory/` (`MemorySeal`), `policy/` (`AgentPolicy`, `Capability`), `roles/` (`Roles`), `prompts/` (`PromptBuilder`, `PromptRequest`), `text/` (`PyCompat`), `errors/` (one file per failure type). | nothing |
+| `application/ports/` | The ports the use cases need, and the records they return, one per file: `IChangeHost` (with `Comment`, `Snapshot`, `ProposalHead`), `IRepository`, `IWorkspace`, `IAgentRuntime` (with `RuntimeSettings` and `McpSetup`), `IModelCatalog`. Each is named by what it does (`DefaultBranch`, `PostComment`, `ComparePatch`, ...). | domain |
+| `application/` (shared) | `EnvVars`: the `Required` and `Optional` reads of the environment. `InputRules`: the shapes of a repository name and a number. `MemoryStore`: the memory file variable, and what a role may do with it. | domain |
+| `application/usecases/` | The use cases: `FetchRequest`, `CollectChanges`, `Deliver`, and the `*UseCase` classes for configure, choose-model, build-prompt, validate-changes and seal-memory. Use cases never see a command, a flag, or a field of a host's JSON. | domain, ports, `application/` (shared) |
 | `infrastructure/process/` | `IProcessRunner`, `ProcessResult` and `ProcessRunner`, one file each. Runs commands without a shell. | domain |
 | `infrastructure/git/` | `GitCliRepository` (implements `IRepository`): git's commands, `a/`/`b/` naming and NUL-separated output. | application, `process/` |
 | `infrastructure/github/` | `GitHubCliHost` (implements `IChangeHost`): the GitHub commands, field lists and JSON shape. | application, `process/` |
-| `infrastructure/claude/` | `ClaudeAgentRuntime` (implements `IAgentRuntime`) and `ClaudeModelCatalog` (implements `IModelCatalog`). The only files that name Claude tools, hosts or models. | application |
+| `infrastructure/claude/` | `ClaudeAgentRuntime` (implements `IAgentRuntime`), `ClaudeModelCatalog` (implements `IModelCatalog`), and `McpServers` (with `McpServer`, `McpLaunch`): the MCP servers and the tools each capability grants. The only files that name Claude tools, hosts, models or MCP servers. | application |
 | `infrastructure/codex/` | `CodexAgentRuntime` (refuses every role) and `CodexModelCatalog` (implements `IModelCatalog`; ids not yet set). The only files that name Codex. | domain, application |
 | `infrastructure/providers/` | `Providers`: the `FORGE_PROVIDER` names mapped to their runtime and catalog. The only file that lists providers. | application, `claude/`, `codex/` |
 | `infrastructure/filesystem/` | `FileWorkspace` (implements `IWorkspace`): file system, environment, standard streams. | application |

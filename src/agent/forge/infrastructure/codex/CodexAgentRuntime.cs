@@ -4,7 +4,7 @@
 
 sealed class CodexAgentRuntime : IAgentRuntime
 {
-    public RuntimeSettings Settings(AgentPolicy policy) =>
+    public RuntimeSettings Settings(AgentPolicy policy, IDictionary<string, string> env) =>
         throw new Unsupported(
             "codex has no deny list, so it cannot withhold web access or reading the process environment, and its sandbox is read-only");
 }

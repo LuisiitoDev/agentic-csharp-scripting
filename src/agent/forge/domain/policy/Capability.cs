@@ -8,6 +8,8 @@ enum Capability
     ReachChangeHost,
     ReachPackageRegistries,
     GeneralNetworkCalls,
+    ReadMemory,
+    WriteMemory,
     WebAccess,
     ReadProcessEnvironment,
 }
