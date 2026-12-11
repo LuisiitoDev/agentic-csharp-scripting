@@ -20,7 +20,7 @@ sealed class CodexBackend : AgentBackend
     // stripped from awf's own environment.
     public override string[] RequiredVars => ["CODEX_API_KEY"];
     public override string[] SecretVars => ["CODEX_API_KEY", "OPENAI_API_KEY"];
-    public override string[] Unsupported => ["ALLOWED_TOOLS", "DISALLOWED_TOOLS", "MAX_TURNS", "MCP_CONFIG"];
+    public override string[] Unsupported => ["ALLOWED_TOOLS", "DISALLOWED_TOOLS", "MAX_TURNS", "MCP_CONFIG", "EFFORT"];
     // Only the domain default: Codex cannot enforce tool or turn limits, so those must stay empty.
     public override Dictionary<string, string> Defaults =>
         new() { ["ALLOW_DOMAINS"] = "api.openai.com" };
