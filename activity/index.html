@@ -1,0 +1,1048 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forgetron activity · topology</title>
+  <style>
+    :root {
+      --navy-base: #0A1220;
+      --navy-surface: #111B2E;
+      --navy-raised: #17233A;
+      --navy-border: #22324F;
+      --teal: #2DD4BF;
+      --teal-glow: #14B8A6;
+      --teal-deep: #0F766E;
+      --red: #F05252;
+      --red-glow: #B91C1C;
+      --text: #E6F7F5;
+      --muted: #8BA3B5;
+      --faint: #5B7083;
+      --sans: Inter, -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      background: var(--navy-base);
+      color: var(--text);
+      font: 400 14px/20px var(--sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+    header, main, footer { position: relative; z-index: 1; }
+    button { font: inherit; color: inherit; }
+    code, .mono { font-family: var(--mono); }
+    h1, h2, h3 { margin: 0; }
+
+    /* ---------- Top bar ---------- */
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 12px 24px;
+      background: rgba(17, 27, 46, 0.9);
+      border-bottom: 1px solid var(--navy-border);
+      backdrop-filter: blur(10px);
+    }
+    .brand, .top-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .mark {
+      width: 32px; height: 32px; border-radius: 9px;
+      background: var(--navy-raised); border: 1px solid var(--navy-border);
+      display: grid; place-items: center;
+    }
+    .mark span { width: 10px; height: 10px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 10px rgba(45, 212, 191, 0.6); }
+    h1 { font: 600 22px/30px var(--sans); letter-spacing: -0.01em; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 4px 10px; border-radius: 8px;
+      background: var(--navy-raised); border: 1px solid var(--navy-border);
+      color: var(--muted); font-size: 13px;
+    }
+    .chip.live { color: var(--teal); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); }
+    .dot.pulse { animation: pulse 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 8px rgba(45, 212, 191, 0.6); }
+      50% { opacity: 0.5; box-shadow: 0 0 2px rgba(45, 212, 191, 0.2); }
+    }
+
+    /* ---------- Layout ---------- */
+    main {
+      flex: 1; width: 100%; max-width: 1440px; margin: 0 auto;
+      padding: 20px 24px 24px;
+      display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr);
+    }
+    .card {
+      background: rgba(17, 27, 46, 0.86);
+      border: 1px solid var(--navy-border);
+      border-radius: 14px;
+      min-width: 0;
+      display: flex; flex-direction: column;
+      backdrop-filter: blur(10px);
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      padding: 12px 16px; border-bottom: 1px solid var(--navy-border);
+    }
+    .label { font: 600 12px/16px var(--sans); letter-spacing: 0.08em; text-transform: uppercase; }
+    .muted { color: var(--muted); }
+    .faint { color: var(--faint); }
+    .ghost {
+      background: transparent; border: 1px solid var(--navy-border); color: var(--muted);
+      border-radius: 8px; padding: 4px 10px; cursor: pointer; font-size: 12px;
+    }
+    .ghost:hover { color: var(--text); border-color: var(--faint); }
+
+    /* ---------- Map card ---------- */
+    .map-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
+      padding: 10px 14px; border-bottom: 1px solid var(--navy-border);
+    }
+    .map-title { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .seg {
+      display: inline-flex; background: var(--navy-base); border: 1px solid var(--navy-border); border-radius: 10px; padding: 3px;
+    }
+    .seg button, .zoom button {
+      background: transparent; border: 0; color: var(--muted);
+      padding: 6px 12px; border-radius: 7px; cursor: pointer; font-size: 13px; min-height: 32px;
+    }
+    .seg button[aria-pressed="true"] { background: var(--navy-raised); color: var(--teal); box-shadow: inset 0 0 0 1px rgba(45, 212, 191, 0.35); }
+    .seg button:hover, .zoom button:hover { color: var(--text); }
+    .toggles { display: flex; gap: 14px; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
+    .toggles label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    .toggles input { accent-color: #2DD4BF; }
+    .zoom {
+      display: inline-flex; align-items: center; gap: 2px;
+      background: var(--navy-base); border: 1px solid var(--navy-border); border-radius: 10px; padding: 3px;
+    }
+    .zoom button { min-width: 36px; text-align: center; }
+
+    .map-wrap {
+      position: relative;
+      height: clamp(520px, 80vh, 780px);
+      min-height: 480px;
+      overflow: hidden;
+      border-radius: 0 0 14px 14px;
+      background:
+        radial-gradient(760px 460px at 12% 6%, rgba(20, 184, 166, 0.20), transparent 70%),
+        radial-gradient(680px 420px at 94% 4%, rgba(185, 28, 28, 0.18), transparent 70%),
+        #0A1220;
+    }
+    svg#map {
+      width: 100%; height: 100%; display: block;
+      touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
+    }
+    svg#map.dragging { cursor: grabbing; }
+    svg#map.dragging #vp { transition: none; }
+    #vp { transform-origin: 0 0; transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
+
+    .plate-line { fill: none; stroke: #22324F; stroke-width: 1.2; }
+    .zlabel { font: 600 15px var(--sans); letter-spacing: 0.1em; fill: var(--faint); }
+
+    /* Nodes */
+    .node { cursor: pointer; outline: none; }
+    .node .hit { fill: transparent; }
+    .node .ring { fill: none; stroke: var(--teal); stroke-width: 1.5; stroke-dasharray: 4 6; opacity: 0; transition: opacity 0.2s; }
+    .node.hl .ring { opacity: 0.8; }
+    .node.sel .ring { opacity: 1; stroke: var(--text); }
+    .node .art { transition: filter 0.2s; }
+    .node.active .art { filter: drop-shadow(0 0 10px rgba(45, 212, 191, 0.45)); }
+    .node.blocked .art { filter: drop-shadow(0 0 10px rgba(240, 82, 82, 0.5)); }
+    .node:focus-visible .ring { opacity: 1; }
+    .node .nlabel {
+      font: 600 20px var(--sans); fill: var(--text);
+      paint-order: stroke; stroke: var(--navy-base); stroke-width: 6px; stroke-linejoin: round;
+    }
+    .node .nsub {
+      font: 500 15px var(--mono); fill: var(--muted);
+      paint-order: stroke; stroke: var(--navy-base); stroke-width: 5px; stroke-linejoin: round;
+    }
+    .node.active .nsub { fill: var(--teal); }
+    .node.done .nsub { fill: var(--muted); }
+    .node.blocked .nsub { fill: var(--red); }
+    .node.idle .nlabel { fill: var(--muted); }
+
+    /* Edges (lanes) */
+    .edge .ehit { fill: none; stroke: transparent; stroke-width: 18; pointer-events: stroke; cursor: pointer; }
+    .edge .eline { fill: none; stroke: var(--teal); stroke-width: 2; stroke-opacity: 0.55; transition: stroke-opacity 0.2s; }
+    .edge.done .eline { stroke-opacity: 0.7; }
+    .edge.active .eline { stroke-width: 2.6; stroke-opacity: 0.95; stroke-dasharray: 9 9; }
+    .edge.idle .eline { stroke: var(--faint); stroke-dasharray: 2 7; stroke-opacity: 0.9; }
+    .edge.blocked .eline { stroke: var(--red); stroke-width: 2.6; stroke-dasharray: 8 6; stroke-opacity: 1; }
+    .edge.hl .eline { stroke-width: 3.2; stroke-opacity: 1; }
+    .anim .edge.active .eline { animation: flow 1.1s linear infinite; }
+    .anim .edge.blocked .eline { animation: flow 1.4s linear infinite reverse; }
+    @keyframes flow { to { stroke-dashoffset: -36; } }
+    .elabel {
+      font: 500 15px var(--mono); fill: var(--muted);
+      paint-order: stroke; stroke: var(--navy-base); stroke-width: 6px; stroke-linejoin: round;
+      opacity: 0; transition: opacity 0.2s; pointer-events: none;
+    }
+    .edge.blocked .elabel { fill: var(--red); }
+    .edge.hl .elabel { opacity: 1; }
+    .edge.hl .elabel { fill: var(--text); }
+    .edge.blocked.hl .elabel { fill: var(--red); }
+
+    /* Focus states */
+    .dim { opacity: 0.22; }
+    .has-sel .node:not(.hl), .has-sel .edge:not(.hl) { opacity: 0.3; }
+    .no-guards .guard { display: none; }
+    .no-guards .guard-lane { display: none; }
+    .no-anim .eline { animation: none !important; }
+
+    .map-hint {
+      position: absolute; left: 14px; bottom: 12px;
+      font-size: 12px; color: var(--faint);
+      background: rgba(10, 18, 32, 0.8); border: 1px solid var(--navy-border); border-radius: 8px; padding: 4px 8px;
+      pointer-events: none;
+    }
+    .legend {
+      position: absolute; right: 14px; bottom: 12px;
+      display: flex; gap: 14px; flex-wrap: wrap; align-items: center;
+      font-size: 12px; color: var(--muted);
+      background: rgba(10, 18, 32, 0.8); border: 1px solid var(--navy-border); border-radius: 8px; padding: 6px 10px;
+      pointer-events: none;
+    }
+    .legend i { display: inline-block; width: 22px; height: 0; border-top: 2px solid var(--teal); vertical-align: middle; margin-right: 6px; }
+    .legend i.d { border-top-style: dashed; }
+    .legend i.r { border-color: var(--red); }
+    .legend b { display: inline-block; width: 8px; height: 8px; border-radius: 50%; vertical-align: middle; margin-right: 6px; }
+
+    /* ---------- Lower row ---------- */
+    .lower { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; }
+    .insp-body { padding: 16px; display: grid; gap: 12px; }
+    .insp-body h3 { font: 600 12px/16px var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+    .insp-body .title { font: 600 22px/30px var(--sans); letter-spacing: -0.01em; }
+    .insp-body p { margin: 0; }
+    .meta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .src { display: block; font: 13px/18px var(--mono); color: var(--text); background: var(--navy-base); border: 1px solid var(--navy-border); border-radius: 8px; padding: 6px 10px; overflow-wrap: anywhere; }
+    .conn, .chips { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .link {
+      background: var(--navy-raised); border: 1px solid var(--navy-border); color: var(--text);
+      border-radius: 8px; padding: 6px 10px; cursor: pointer; text-align: left; font-size: 13px; min-height: 32px;
+    }
+    .link:hover { border-color: var(--teal); color: var(--teal); }
+    .conn .faint { font-size: 12px; margin-left: 6px; }
+
+    .events { list-style: none; margin: 0; padding: 12px; display: grid; gap: 8px; }
+    .ev {
+      width: 100%; display: grid; grid-template-columns: auto auto 1fr auto; gap: 10px; align-items: center;
+      background: var(--navy-raised); border: 1px solid var(--navy-border); border-radius: 10px;
+      padding: 10px 12px; cursor: pointer; text-align: left; transition: border-color 0.2s, opacity 0.2s;
+    }
+    .ev:hover { border-color: var(--muted); }
+    .ev.on { border-color: var(--teal); box-shadow: 0 0 0 1px rgba(45, 212, 191, 0.35); }
+    .ev.blocked { border-color: rgba(240, 82, 82, 0.6); box-shadow: 0 0 12px rgba(240, 82, 82, 0.25); }
+    .ev.blocked.on { border-color: var(--red); }
+    .ev.dim { opacity: 0.4; }
+    .ev .mono { font-size: 13px; }
+    .who {
+      font-size: 12px; padding: 2px 8px; border-radius: 6px; background: var(--navy-base); border: 1px solid var(--navy-border); white-space: nowrap;
+    }
+    .who.developer { color: var(--teal); }
+    .who.blocked { color: var(--red); }
+    .evtext { color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+    .evtext code { color: var(--text); font-size: 13px; }
+    .ev.blocked .evtext code { color: var(--red); }
+
+    .pill {
+      display: inline-block; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--navy-border);
+      font: 500 12px/16px var(--sans); letter-spacing: 0.04em; white-space: nowrap;
+    }
+    .pill.ok { color: var(--teal); border-color: rgba(45, 212, 191, 0.4); background: rgba(15, 118, 110, 0.3); }
+    .pill.block { color: var(--red); border-color: var(--red); background: rgba(185, 28, 28, 0.3); }
+    .pill.wait { color: var(--muted); background: var(--navy-base); }
+
+    footer {
+      width: 100%; max-width: 1440px; margin: 0 auto; padding: 12px 24px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      border-top: 1px solid var(--navy-border); color: var(--muted); font-size: 12px;
+    }
+    .faint-note { color: var(--faint); }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 1000px) {
+      .lower { grid-template-columns: minmax(0, 1fr); }
+      .legend { display: none; }
+    }
+    @media (max-width: 600px) {
+      header { padding: 12px 16px; }
+      main { padding: 12px; gap: 12px; }
+      h1 { font-size: 18px; line-height: 26px; }
+      .map-bar { padding: 10px; }
+      .map-wrap { height: 480px; }
+      .map-hint { display: none; }
+      .ev { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+      .ev .evtext { flex-basis: 100%; order: 3; }
+      .ev .pill { margin-left: auto; }
+      footer { padding: 12px 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="mark" aria-hidden="true"><span></span></div>
+    <h1>Forgetron activity</h1>
+    <span class="chip mono">run-8f42a</span>
+  </div>
+  <div class="top-right">
+    <span class="chip live"><span class="dot pulse" aria-hidden="true"></span>Running</span>
+    <span class="chip mono"><span class="muted">elapsed</span> <span id="elapsed">00:14:32</span></span>
+  </div>
+</header>
+
+<main>
+
+  <!-- Topology map -->
+  <section class="card" aria-labelledby="map-title">
+    <div class="map-bar">
+      <div class="map-title">
+        <h2 class="label" id="map-title">System topology</h2>
+        <div class="seg" role="group" aria-label="Show one agent's path">
+          <button type="button" data-lane="all" aria-pressed="true">All</button>
+          <button type="button" data-lane="planner" aria-pressed="false">Planner</button>
+          <button type="button" data-lane="developer" aria-pressed="false">Developer</button>
+          <button type="button" data-lane="qa" aria-pressed="false">QA</button>
+        </div>
+      </div>
+      <div class="toggles">
+        <label><input type="checkbox" id="tg-guards" checked> Guardrails</label>
+        <label><input type="checkbox" id="tg-flow" checked> Live flow</label>
+      </div>
+      <div class="zoom" role="group" aria-label="Zoom">
+        <button type="button" id="zo" aria-label="Zoom out">−</button>
+        <button type="button" id="fit">Fit</button>
+        <button type="button" id="zi" aria-label="Zoom in">+</button>
+      </div>
+    </div>
+
+    <div class="map-wrap" id="wrap">
+      <svg id="map" aria-label="Topology map: the orchestrator tower, the agent robots, storage, and the guardrails on each lane. Select anything for details.">
+        <defs>
+          <pattern id="iso" width="60" height="60" patternUnits="userSpaceOnUse" patternTransform="matrix(0.866 0.5 -0.866 0.5 0 0)">
+            <path d="M0 0 H60 M0 0 V60" fill="none" stroke="#22324F" stroke-width="1.2" stroke-opacity="0.8"/>
+          </pattern>
+          <linearGradient id="cabGlass" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.38"/>
+            <stop offset="100%" stop-color="#0F766E" stop-opacity="0.12"/>
+          </linearGradient>
+          <linearGradient id="sweep" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.42"/>
+            <stop offset="100%" stop-color="#2DD4BF" stop-opacity="0"/>
+          </linearGradient>
+          <radialGradient id="towerGlow">
+            <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.32"/>
+            <stop offset="100%" stop-color="#2DD4BF" stop-opacity="0"/>
+          </radialGradient>
+          <pattern id="stripes" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="6" height="12" fill="#F05252"/>
+            <rect x="6" width="6" height="12" fill="#E6F7F5"/>
+          </pattern>
+          <filter id="glow" x="-80%" y="-80%" width="260%" height="260%">
+            <feGaussianBlur stdDeviation="3" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#2DD4BF"/>
+          </marker>
+        </defs>
+        <g id="vp"></g>
+      </svg>
+      <div class="map-hint">Drag to pan · scroll or pinch to zoom · select anything</div>
+      <div class="legend" aria-hidden="true">
+        <span><i></i>Lane</span>
+        <span><i class="d"></i>Active</span>
+        <span><i class="r"></i>Blocked</span>
+        <span><b style="background:#2DD4BF"></b>Passed</span>
+        <span><b style="background:#F05252"></b>Blocked</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="lower">
+    <section class="card" id="inspector" aria-live="polite" aria-label="Inspector"></section>
+
+    <section class="card" aria-labelledby="tl-title">
+      <div class="card-head">
+        <h2 class="label" id="tl-title">Event timeline</h2>
+        <span class="mono muted">7 events</span>
+      </div>
+      <ol class="events" id="events"></ol>
+    </section>
+  </div>
+
+</main>
+
+<footer>
+  <span>Last sync: 14:04:30 UTC</span>
+  <span class="faint-note">Structure from src/agent and .github/workflows. Status and events are sample data.</span>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------------------------------------------------------------
+  // The real structure of the engine, read from the source tree.
+  // Tower = the reusable agent workflow (forge-agent-claude), robots = the three
+  // entry workflows, boxes = jobs and runtime, cylinders = storage, signals and the
+  // red barrier = guardrails. Status, events and counts are sample data.
+  // ---------------------------------------------------------------
+
+  var WORLD_W = 1600, WORLD_H = 860;
+  var MIN_K = 0.3, MAX_K = 2.4;
+
+  var NODES = [
+    // People (outside the system)
+    { id: "requester", art: "person", kind: "Person", label: "Requester", x: 110, y: 430, ly: 110, state: "done", status: "opened request", agents: ["shared"],
+      src: "Issue author in the target repository",
+      desc: "Writes the request as an issue. The engine treats the text as untrusted data, and strips hidden HTML comments and invisible characters before an agent reads it." },
+    { id: "approver", art: "person", kind: "Person", label: "Approver", x: 1500, y: 430, ly: 110, state: "done", status: "approved plan", agents: ["shared"],
+      src: "Human reviewer on the plan pull request",
+      desc: "The human gate. Approves the plan before the Developer runs, and merges. No agent can approve or merge." },
+
+    // Agents (robots): the entry workflows
+    { id: "wf_planner", art: "robot", kind: "Workflow", label: "forge-planner", x: 300, y: 270, ly: 84, state: "done", status: "run complete", agents: ["planner"],
+      src: ".github/workflows/forge-planner-claude.yml",
+      desc: "Entry workflow for the Planner. Calls the reusable agent workflow with agent=planner." },
+    { id: "wf_developer", art: "robot", kind: "Workflow", label: "forge-developer", x: 330, y: 610, ly: 84, state: "active", status: "running · 60%", agents: ["developer"],
+      src: ".github/workflows/forge-developer-claude.yml",
+      desc: "Entry workflow for the Developer. Runs after the plan pull request is approved." },
+    { id: "wf_qa", art: "robot", kind: "Workflow", label: "forge-qa", x: 1000, y: 760, ly: 84, state: "idle", status: "queued", agents: ["qa"], muted: true,
+      src: ".github/workflows/forge-qa-claude.yml",
+      desc: "Entry workflow for QA. Runs after the Developer result is posted." },
+
+    // Orchestrator (tower)
+    { id: "agent_job", art: "tower", kind: "Job", label: "forge-agent", x: 800, y: 430, ly: 200, state: "active", status: "read token only", agents: ["shared"],
+      src: ".github/workflows/forge-agent-claude.yml · agent job",
+      desc: "Reusable job with a read-only token. Runs configure_agent, fetch_request, choose_model, build_prompt, the memory open step, the agent, the memory seal, and collect_changes. It cannot write to GitHub." },
+
+    // Runtime and provider
+    { id: "run_agent", art: "box", kind: "Runtime", label: "run_agent", x: 560, y: 250, ly: 128, state: "active", status: "Claude in AWF", agents: ["shared"],
+      src: "src/agent/run_agent.cs · backends/ClaudeBackend.cs",
+      desc: "Starts the agent CLI inside the AWF firewall. The role's capabilities decide its tools; web access and the process environment are withheld from every role." },
+    { id: "provider", art: "box", kind: "External", label: "Model provider", x: 1040, y: 250, ly: 128, state: "active", status: "tier: large", agents: ["shared"],
+      src: "ClaudeAgentRuntime.cs · ClaudeModelCatalog.cs",
+      desc: "The model behind the agent. The router picks a tier (small, medium or large), not a model name." },
+
+    // Target repo and publish
+    { id: "checkout", art: "box", kind: "Repo", label: "target/ checkout", x: 580, y: 640, ly: 128, state: "active", status: "developer editing", agents: ["developer"],
+      src: "target/ · FileWorkspace.cs",
+      desc: "The working copy the agent edits. The agent can change files here; what reaches the plan branch is checked at publish time." },
+    { id: "deliver_job", art: "box", kind: "Job", label: "deliver job", x: 1010, y: 560, ly: 128, state: "idle", status: "write · waiting", agents: ["shared"],
+      src: ".github/workflows/forge-agent-claude.yml · deliver job · Deliver.cs",
+      desc: "The only job with write access. Validates the result and the patch: secrets, the scope of the role's paths, and risky files (CI, dependencies, build). Then commits, opens the PR and posts the result." },
+    { id: "plan_pr", art: "box", kind: "Pull request", label: "Plan PR (draft)", x: 1260, y: 430, ly: 128, state: "done", status: "draft PR", agents: ["shared"],
+      src: "opened by the deliver job · deliver.cs",
+      desc: "The plan branch. The Developer and QA commit here. Changes reach it only through the deliver job." },
+
+    // Storage cylinders
+    { id: "requests", art: "cyl", kind: "Storage", label: "Request files", x: 240, y: 470, ly: 118, state: "done", status: ".forge/requests", agents: ["planner"],
+      src: ".forge/requests/<issue>/ · spec.md, plan.md, tasks.md",
+      desc: "The plan the Planner writes: the spec, the plan and an ordered task list. Its paths define the Developer's write scope." },
+    { id: "results", art: "cyl", kind: "Storage", label: "Result comments", x: 1430, y: 600, ly: 118, state: "done", status: "bot results", agents: ["shared"],
+      src: "comments authored by the engine's App bot",
+      desc: "One result comment per role. The next agent reads only comments from the bot; look-alike comments are ignored." },
+    { id: "memory", art: "cyl", kind: "Storage", label: "Agent memory", x: 1380, y: 200, ly: 118, state: "idle", status: "sealed in cache", agents: ["shared"],
+      src: "memory_seal.cs · Actions cache",
+      desc: "Notes about the target repository. Encrypted before it goes to the cache. The Developer reads it; the Planner and QA may write." },
+
+    // Guardrail signals (passed = teal lamp, blocked = red lamp with barrier)
+    { id: "g_fw", art: "signal", kind: "Guardrail", label: "AWF firewall", x: 440, y: 380, ly: 60, state: "ok", status: "allowlist only", agents: ["shared"], guard: true,
+      src: ".github/actions/awf/action.yml",
+      desc: "Network egress is limited to the domains the role is allowed. The agent process cannot reach anything else.",
+      protects: ["run_agent"] },
+    { id: "g_policy", art: "signal", kind: "Guardrail", label: "Role policy", x: 930, y: 420, ly: 60, state: "ok", status: "3 roles, 0 web", agents: ["shared"], guard: true,
+      src: "domain/policy/AgentPolicy.cs",
+      desc: "Each role gets a set of capabilities and a turn limit. Web access and reading the process environment are withheld from every role.",
+      protects: ["run_agent", "agent_job"] },
+    { id: "g_guard", art: "signal", kind: "Guardrail", label: "Guard", x: 700, y: 520, ly: 60, state: "ok", status: "0 secrets seen", agents: ["shared"], guard: true,
+      src: "domain/safety/Guard.cs",
+      desc: "Cleans untrusted text before an agent reads it, finds credentials in output, and neutralises the result before it is posted.",
+      protects: ["agent_job", "deliver_job"] },
+    { id: "g_trust", art: "signal", kind: "Guardrail", label: "Trust gate", x: 880, y: 690, ly: 60, state: "ok", status: "bot results only", agents: ["shared"], guard: true,
+      src: "Deliver.cs · FORGE_BOT_LOGIN",
+      desc: "Only result comments written by the engine's App are read as results. Look-alike comments from anyone else are ignored.",
+      protects: ["deliver_job", "results"] },
+    { id: "g_scope", art: "signal", kind: "Guardrail", label: "Scope check", x: 1150, y: 720, ly: 60, state: "blocked", status: "1 block today", agents: ["shared"], guard: true, blockArm: true,
+      src: "domain/safety/ChangeValidation.cs · Deliver.cs",
+      desc: "Refuses a Developer or Planner patch that touches paths outside the plan's scope. Risky files (CI, dependencies, build) are listed for a human when the plan does not name them.",
+      protects: ["deliver_job", "plan_pr"] }
+  ];
+
+  // Lanes. `c` is an optional control point for a curved lane.
+  var EDGES = [
+    { id: "e_req",       from: "requester",   to: "wf_planner",  label: "opens request",    state: "done",    agents: ["shared"] },
+    { id: "e_appr",      from: "approver",    to: "plan_pr",     label: "approves plan",    state: "done",    agents: ["shared"] },
+    { id: "e_wf_p",      from: "wf_planner",  to: "agent_job",   label: "dispatch",         state: "done",    agents: ["planner"] },
+    { id: "e_wf_d",      from: "wf_developer", to: "agent_job",  label: "dispatch",         state: "active",  agents: ["developer"] },
+    { id: "e_wf_q",      from: "wf_qa",       to: "agent_job",   label: "queued",           state: "idle",    agents: ["qa"] },
+    { id: "e_run",       from: "agent_job",   to: "run_agent",   label: "runs agent",       state: "active",  agents: ["shared"] },
+    { id: "e_model",     from: "run_agent",   to: "provider",    label: "model calls",      state: "active",  agents: ["shared"], c: [800, 150] },
+    { id: "e_req_files", from: "run_agent",   to: "requests",    label: "plan files",       state: "done",    agents: ["planner"] },
+    { id: "e_edit",      from: "run_agent",   to: "checkout",    label: "edits in target/", state: "active",  agents: ["developer"] },
+    { id: "e_collect",   from: "agent_job",   to: "deliver_job", label: "patch",            state: "done",    agents: ["shared"] },
+    { id: "e_publish",   from: "deliver_job", to: "plan_pr",     label: "commit · open PR", state: "done",    agents: ["planner"] },
+    { id: "e_block",     from: "deliver_job", to: "plan_pr",     label: "publish refused",  state: "blocked", agents: ["developer"], c: [1140, 630] },
+    { id: "e_results",   from: "deliver_job", to: "results",     label: "post result",      state: "done",    agents: ["shared"] },
+    { id: "e_mem",       from: "agent_job",   to: "memory",      label: "memory",           state: "idle",    agents: ["shared"] }
+  ];
+
+  var EVENTS = [
+    { time: "14:02:11", who: "planner",   verb: "read",      target: "request file",           pill: "passed",   cls: "ok",
+      nodes: ["agent_job", "run_agent"], edges: ["e_wf_p", "e_run"],
+      note: "Planner reads the request as untrusted data, through the read-only token." },
+    { time: "14:02:40", who: "planner",   verb: "wrote",     target: "plan result",            pill: "passed",   cls: "ok",
+      nodes: ["run_agent", "requests", "agent_job", "deliver_job", "plan_pr"], edges: ["e_req_files", "e_collect", "e_publish"],
+      note: "Plan files land under .forge/requests. The deliver job checks the patch and opens the draft plan PR." },
+    { time: "14:02:58", who: "human",     verb: "approved",  target: "plan pull request",      pill: "approved", cls: "ok",
+      nodes: ["approver", "plan_pr"], edges: ["e_appr"],
+      note: "The human gate. The Developer cannot start until a person approves the plan." },
+    { time: "14:03:05", who: "developer", verb: "read",      target: "src/Forge/Engine.cs",    pill: "allowed",  cls: "ok",
+      nodes: ["run_agent", "checkout"], edges: ["e_edit"],
+      note: "Read inside the working copy." },
+    { time: "14:03:31", who: "developer", verb: "edited",    target: "src/Forge/Engine.cs",    pill: "collected", cls: "ok",
+      nodes: ["agent_job", "deliver_job"], edges: ["e_collect"],
+      note: "collect_changes writes the patch and the list of changed names. The deliver job checks them next." },
+    { time: "14:03:48", who: "developer", verb: "blocked writing", target: ".github/workflows/deploy.yml", pill: "blocked", cls: "block", state: "blocked",
+      nodes: ["checkout", "deliver_job", "g_scope", "plan_pr"], edges: ["e_block"],
+      reason: "Outside the plan's paths. CI files are a risky-file class: the plan has to name them, and this one does not. The publish was refused, so nothing reached the plan branch." },
+    { time: "14:04:02", who: "qa",        verb: "queued",    target: "waits for Developer result", pill: "queued", cls: "wait",
+      nodes: ["wf_qa"], edges: ["e_wf_q"],
+      note: "QA runs only after the Developer result is posted on the plan PR." }
+  ];
+
+  // ---------------------------------------------------------------
+  // Drawing helpers
+  // ---------------------------------------------------------------
+  var NS = "http://www.w3.org/2000/svg";
+  var svg = document.getElementById("map");
+  var vp = document.getElementById("vp");
+
+  var byId = {};
+  NODES.forEach(function (n) { byId[n.id] = n; });
+  var edgeById = {};
+  EDGES.forEach(function (e) { edgeById[e.id] = e; });
+
+  function el(tag, attrs, parent) {
+    var n = document.createElementNS(NS, tag);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+  // Ground plate, grid and the radar cone (decoration, not interactive)
+  var layers = {
+    back: el("g", {}, vp),
+    edges: el("g", {}, vp),
+    nodes: el("g", {}, vp),
+    front: el("g", {}, vp)
+  };
+  el("polygon", { points: "30,430 800,30 1570,430 800,830", fill: "rgba(17,27,46,0.55)", stroke: "#22324F", "stroke-width": 1.5 }, layers.back);
+  el("polygon", { points: "30,430 800,30 1570,430 800,830", fill: "url(#iso)", opacity: 0.9 }, layers.back);
+  el("ellipse", { cx: 800, cy: 430, rx: 300, ry: 170, fill: "url(#towerGlow)" }, layers.back);
+  el("path", { d: "M800 226 L1290 40 A 560 560 0 0 1 1262 300 Z", fill: "url(#sweep)", opacity: 0.85 }, layers.back);
+  el("path", { d: "M800 226 L1290 40", stroke: "#2DD4BF", "stroke-opacity": 0.25, fill: "none" }, layers.back);
+  el("text", { "class": "zlabel", x: 40, y: 60 }, layers.back).textContent = "TARGET REPO · GITHUB";
+  el("text", { "class": "zlabel", x: 1290, y: 60 }, layers.back).textContent = "STORAGE";
+  el("text", { "class": "zlabel", x: 40, y: 800 }, layers.back).textContent = "ENGINE · THIS REPO";
+
+  // Object drawings, centred on (0,0)
+  function axolotl(g, cx, cy, s) {
+    var a = el("g", { transform: "translate(" + cx + " " + cy + ") scale(" + s + ")" }, g);
+    el("path", { d: "M-6 -2 L-22 -14 M-6 2 L-24 4 M-6 6 L-20 14", stroke: "#2DD4BF", "stroke-width": 2.5, "stroke-linecap": "round", fill: "none" }, a);
+    el("path", { d: "M6 -2 L22 -14 M6 2 L24 4 M6 6 L20 14", stroke: "#2DD4BF", "stroke-width": 2.5, "stroke-linecap": "round", fill: "none" }, a);
+    el("ellipse", { cx: 0, cy: 0, rx: 24, ry: 17, fill: "#2DD4BF" }, a);
+    el("circle", { cx: -8, cy: -4, r: 2.6, fill: "#0A1220" }, a);
+    el("circle", { cx: 8, cy: -4, r: 2.6, fill: "#0A1220" }, a);
+    el("path", { d: "M-6 5 Q0 10 6 5", stroke: "#0A1220", "stroke-width": 2, fill: "none", "stroke-linecap": "round" }, a);
+  }
+
+  function tower(g) {
+    el("ellipse", { cx: 0, cy: 132, rx: 170, ry: 44, fill: "#2DD4BF", "fill-opacity": 0.12 }, g);
+    el("ellipse", { cx: 0, cy: 128, rx: 132, ry: 34, fill: "#0F2A2F", stroke: "#2DD4BF", "stroke-opacity": 0.5, "stroke-width": 1.5 }, g);
+    el("polygon", { points: "-64,-6 64,-6 88,126 -88,126", fill: "#143036", stroke: "#2DD4BF", "stroke-opacity": 0.5, "stroke-width": 2 }, g);
+    el("polygon", { points: "-96,-70 96,-70 72,-6 -72,-6", fill: "#0F2A2F", stroke: "#2DD4BF", "stroke-width": 2 }, g);
+    el("polygon", { points: "-88,-130 88,-130 96,-70 -96,-70", fill: "url(#cabGlass)", stroke: "#2DD4BF", "stroke-width": 2 }, g);
+    el("line", { x1: -30, y1: -130, x2: -30, y2: -70, stroke: "#2DD4BF", "stroke-opacity": 0.35 }, g);
+    el("line", { x1: 30, y1: -130, x2: 30, y2: -70, stroke: "#2DD4BF", "stroke-opacity": 0.35 }, g);
+    axolotl(g, 0, -100, 1.5);
+    el("polygon", { points: "-104,-132 0,-176 104,-132 88,-130 -88,-130", fill: "#17233A", stroke: "#2DD4BF", "stroke-opacity": 0.6 }, g);
+    el("line", { x1: 0, y1: -176, x2: 0, y2: -214, stroke: "#2DD4BF", "stroke-width": 3 }, g);
+    el("circle", { cx: 0, cy: -220, r: 6, fill: "#2DD4BF", filter: "url(#glow)" }, g);
+  }
+
+  function robot(g, muted) {
+    var c = muted ? "#5B7083" : "#2DD4BF";
+    el("ellipse", { cx: 0, cy: 50, rx: 42, ry: 11, fill: c, "fill-opacity": 0.3 }, g);
+    el("line", { x1: 0, y1: -22, x2: 0, y2: -36, stroke: c, "stroke-width": 2 }, g);
+    el("circle", { cx: 0, cy: -40, r: 4, fill: c }, g);
+    el("rect", { x: -30, y: -22, width: 60, height: 44, rx: 13, fill: "#17233A", stroke: c, "stroke-width": 2 }, g);
+    el("rect", { x: -17, y: -8, width: 10, height: 8, rx: 2, fill: c }, g);
+    el("rect", { x: 7, y: -8, width: 10, height: 8, rx: 2, fill: c }, g);
+    el("rect", { x: -18, y: 26, width: 36, height: 14, rx: 5, fill: "#17233A", stroke: c, "stroke-width": 1.5 }, g);
+  }
+
+  function cylinder(g) {
+    el("ellipse", { cx: 0, cy: 52, rx: 60, ry: 17, fill: "#2DD4BF", "fill-opacity": 0.18 }, g);
+    el("path", { d: "M-44 -30 V38 A44 15 0 0 0 44 38 V-30 Z", fill: "#17233A", stroke: "#2DD4BF", "stroke-width": 2, "stroke-opacity": 0.8 }, g);
+    el("ellipse", { cx: 0, cy: -30, rx: 44, ry: 15, fill: "#1D3446", stroke: "#2DD4BF", "stroke-width": 2 }, g);
+    el("path", { d: "M-44 0 A44 15 0 0 0 44 0", fill: "none", stroke: "#2DD4BF", "stroke-opacity": 0.4 }, g);
+  }
+
+  function block(g, muted) {
+    var c = muted ? "#5B7083" : "#2DD4BF";
+    el("ellipse", { cx: 0, cy: 60, rx: 86, ry: 20, fill: c, "fill-opacity": 0.2 }, g);
+    el("polygon", { points: "-72,-6 0,-44 72,-6 0,32", fill: "#1B2B45", stroke: c, "stroke-width": 2 }, g);
+    el("polygon", { points: "-72,-6 0,32 0,72 -72,34", fill: "#122036", stroke: c, "stroke-width": 2, "stroke-opacity": 0.8 }, g);
+    el("polygon", { points: "0,32 72,-6 72,34 0,72", fill: "#0E1A2E", stroke: c, "stroke-width": 2, "stroke-opacity": 0.8 }, g);
+  }
+
+  function person(g) {
+    el("ellipse", { cx: 0, cy: 32, rx: 32, ry: 8, fill: "#2DD4BF", "fill-opacity": 0.2 }, g);
+    el("circle", { cx: 0, cy: -22, r: 15, fill: "#17233A", stroke: "#2DD4BF", "stroke-width": 2 }, g);
+    el("path", { d: "M-30 28 Q-30 -2 0 -2 Q30 -2 30 28 Z", fill: "#17233A", stroke: "#2DD4BF", "stroke-width": 2 }, g);
+  }
+
+  function signal(g, bad, arm) {
+    var c = bad ? "#F05252" : "#2DD4BF";
+    el("ellipse", { cx: 0, cy: 26, rx: 16, ry: 5, fill: "#22324F" }, g);
+    el("line", { x1: 0, y1: 24, x2: 0, y2: -18, stroke: "#2F4A66", "stroke-width": 3 }, g);
+    el("circle", { cx: 0, cy: -26, r: 9, fill: c, filter: "url(#glow)" }, g);
+    if (arm) {
+      el("rect", { x: -40, y: -8, width: 80, height: 14, rx: 2, fill: "url(#stripes)", stroke: "#E6F7F5", "stroke-opacity": 0.5, transform: "rotate(-14)" }, g);
+    }
+  }
+
+  function drawNode(n) {
+    var g = el("g", {
+      "class": "node " + n.state + (n.guard ? " guard" : ""),
+      tabindex: "0",
+      role: "button",
+      "aria-label": n.label + ". " + n.status,
+      transform: "translate(" + n.x + " " + n.y + ")"
+    }, layers.nodes);
+    el("rect", { "class": "hit", x: -110, y: -150, width: 220, height: 300 }, g);
+    el("ellipse", { "class": "ring", cx: 0, cy: 60, rx: 96, ry: 30 }, g);
+    var art = el("g", { "class": "art" }, g);
+    switch (n.art) {
+      case "tower":  tower(art); break;
+      case "robot":  robot(art, n.muted); break;
+      case "cyl":    cylinder(art); break;
+      case "box":    block(art, n.muted); break;
+      case "person": person(art); break;
+      case "signal": signal(art, n.state === "blocked", n.blockArm); break;
+    }
+    el("text", { "class": "nlabel", x: 0, y: n.ly, "text-anchor": "middle" }, g).textContent = n.label;
+    el("text", { "class": "nsub", x: 0, y: n.ly + 24, "text-anchor": "middle" }, g).textContent = n.status;
+    g.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      if (moved > 6) return;
+      select({ type: "node", id: n.id }, false);
+    });
+    g.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        select({ type: "node", id: n.id }, true);
+      }
+    });
+    n._g = g;
+  }
+
+  function edgePath(e) {
+    var a = byId[e.from], b = byId[e.to];
+    return e.c
+      ? "M" + a.x + "," + a.y + " Q" + e.c[0] + "," + e.c[1] + " " + b.x + "," + b.y
+      : "M" + a.x + "," + a.y + " L" + b.x + "," + b.y;
+  }
+
+  function drawEdge(e) {
+    var g = el("g", { "class": "edge " + e.state, "data-id": e.id }, layers.edges);
+    var d = edgePath(e);
+    el("path", { "class": "ehit", d: d }, g);
+    var p = el("path", { "class": "eline", d: d, "marker-end": "url(#arrow)" }, g);
+    var len = p.getTotalLength();
+    var m = p.getPointAtLength(len * 0.5);
+    var lx = m.x, ly = m.y - 14;
+    if (e.state === "blocked") {
+      var t = p.getPointAtLength(len * 0.5 + 1);
+      var ang = Math.atan2(t.y - m.y, t.x - m.x) * 180 / Math.PI;
+      var bar = el("g", { "class": "barrier", transform: "translate(" + m.x + " " + m.y + ") rotate(" + ang + ")" }, g);
+      el("rect", { x: -32, y: -7, width: 64, height: 14, rx: 2, fill: "url(#stripes)", stroke: "#E6F7F5", "stroke-opacity": 0.5 }, bar);
+      el("circle", { cx: -32, cy: -15, r: 6, fill: "#F05252", filter: "url(#glow)" }, bar);
+      ly = m.y + 34;
+    }
+    el("text", { "class": "elabel", x: lx, y: ly, "text-anchor": "middle" }, g).textContent = e.label;
+    g.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      if (moved > 6) return;
+      select({ type: "edge", id: e.id }, false);
+    });
+    e._g = g;
+  }
+
+  EDGES.forEach(drawEdge);
+  NODES.forEach(drawNode);
+
+  // ---------------------------------------------------------------
+  // Pan and zoom
+  // ---------------------------------------------------------------
+  var view = { k: 1, x: 0, y: 0 };
+  var pointers = new Map();
+  var moved = 0;
+
+  function applyView() {
+    vp.style.transform = "translate(" + view.x.toFixed(2) + "px, " + view.y.toFixed(2) + "px) scale(" + view.k.toFixed(4) + ")";
+  }
+
+  function zoomAt(px, py, factor) {
+    var nk = clamp(view.k * factor, MIN_K, MAX_K);
+    var r = nk / view.k;
+    view.x = px - (px - view.x) * r;
+    view.y = py - (py - view.y) * r;
+    view.k = nk;
+    applyView();
+  }
+
+  function svgPoint(clientX, clientY) {
+    var b = svg.getBoundingClientRect();
+    return { x: clientX - b.left, y: clientY - b.top };
+  }
+
+  function centerOn(x, y, k) {
+    var b = svg.getBoundingClientRect();
+    view.k = k;
+    view.x = b.width / 2 - x * k;
+    view.y = b.height / 2 - y * k;
+    applyView();
+  }
+
+  function fitAll() {
+    var b = svg.getBoundingClientRect();
+    var pad = 36;
+    var fitK = Math.min((b.width - pad * 2) / WORLD_W, (b.height - pad * 2) / WORLD_H);
+    if (b.width < 700) {
+      // Narrow screens: start on the orchestrator and its robots.
+      centerOn(800, 430, 0.5);
+      return;
+    }
+    centerOn(800, 430, Math.max(fitK, 0.72));
+  }
+
+  function focusNodes(ids) {
+    if (!ids || !ids.length) return;
+    var ns = ids.map(function (id) { return byId[id]; });
+    var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    ns.forEach(function (n) {
+      minX = Math.min(minX, n.x - 130); maxX = Math.max(maxX, n.x + 130);
+      minY = Math.min(minY, n.y - 170); maxY = Math.max(maxY, n.y + 110);
+    });
+    var b = svg.getBoundingClientRect();
+    var k = clamp(Math.min((b.width - 48) / (maxX - minX), (b.height - 48) / (maxY - minY)), 0.55, 1.15);
+    centerOn((minX + maxX) / 2, (minY + maxY) / 2, k);
+  }
+
+  svg.addEventListener("wheel", function (e) {
+    e.preventDefault();
+    var p = svgPoint(e.clientX, e.clientY);
+    zoomAt(p.x, p.y, Math.exp(-e.deltaY * 0.0015));
+  }, { passive: false });
+
+  svg.addEventListener("pointerdown", function (e) {
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) moved = 0;
+    svg.classList.add("dragging");
+  });
+
+  window.addEventListener("pointermove", function (e) {
+    var prev = pointers.get(e.pointerId);
+    if (!prev) return;
+    var cur = { x: e.clientX, y: e.clientY };
+    if (pointers.size === 1) {
+      view.x += cur.x - prev.x;
+      view.y += cur.y - prev.y;
+      moved += Math.abs(cur.x - prev.x) + Math.abs(cur.y - prev.y);
+    } else if (pointers.size === 2) {
+      var other = null;
+      pointers.forEach(function (v, id) { if (id !== e.pointerId) other = v; });
+      var d0 = Math.hypot(prev.x - other.x, prev.y - other.y);
+      var d1 = Math.hypot(cur.x - other.x, cur.y - other.y);
+      if (d0 > 0) {
+        var mid = svgPoint((cur.x + other.x) / 2, (cur.y + other.y) / 2);
+        zoomAt(mid.x, mid.y, d1 / d0);
+      }
+      moved += 10;
+    }
+    pointers.set(e.pointerId, cur);
+    applyView();
+  });
+
+  function endPointer(e) {
+    pointers.delete(e.pointerId);
+    if (pointers.size === 0) svg.classList.remove("dragging");
+  }
+  window.addEventListener("pointerup", endPointer);
+  window.addEventListener("pointercancel", endPointer);
+
+  svg.addEventListener("click", function (e) {
+    if (moved > 6) return;
+    if (!e.target.closest(".node, .edge")) select(null, false);
+  });
+
+  document.getElementById("zi").addEventListener("click", function () {
+    var b = svg.getBoundingClientRect(); zoomAt(b.width / 2, b.height / 2, 1.25);
+  });
+  document.getElementById("zo").addEventListener("click", function () {
+    var b = svg.getBoundingClientRect(); zoomAt(b.width / 2, b.height / 2, 1 / 1.25);
+  });
+  document.getElementById("fit").addEventListener("click", fitAll);
+
+  // ---------------------------------------------------------------
+  // Selection, lanes and panels
+  // ---------------------------------------------------------------
+  var lane = "all";
+  var sel = null; // { type: "node" | "edge" | "event", id }
+
+  function select(s, focus) {
+    sel = s;
+    render();
+    if (focus && s) {
+      if (s.type === "node") focusNodes([s.id]);
+      else if (s.type === "event") focusNodes(EVENTS[s.id].nodes);
+      else if (s.type === "edge") focusNodes([edgeById[s.id].from, edgeById[s.id].to]);
+    }
+  }
+
+  function laneOk(item) {
+    if (lane === "all") return true;
+    var a = item.agents || [];
+    return a.indexOf("shared") !== -1 || a.indexOf(lane) !== -1;
+  }
+  function laneOkWho(who) {
+    return lane === "all" || who === "human" || who === lane;
+  }
+
+  function selection() {
+    var out = { active: false, nodes: {}, edges: {}, primary: null, primaryEdge: null };
+    if (!sel) return out;
+    out.active = true;
+    function addN(id) { out.nodes[id] = true; }
+    function addE(id) { out.edges[id] = true; }
+    if (sel.type === "node") {
+      var n = byId[sel.id];
+      out.primary = n.id; addN(n.id);
+      (n.protects || []).forEach(addN);
+      EDGES.forEach(function (e) {
+        if (e.from === n.id || e.to === n.id) { addE(e.id); addN(e.from); addN(e.to); }
+      });
+    } else if (sel.type === "edge") {
+      var e = edgeById[sel.id];
+      out.primaryEdge = e.id; addE(e.id); addN(e.from); addN(e.to);
+    } else if (sel.type === "event") {
+      var ev = EVENTS[sel.id];
+      ev.nodes.forEach(addN); ev.edges.forEach(addE);
+    }
+    return out;
+  }
+
+  function applyClasses() {
+    var s = selection();
+    svg.classList.toggle("has-sel", s.active);
+    NODES.forEach(function (n) {
+      n._g.classList.toggle("dim", !laneOk(n));
+      n._g.classList.toggle("hl", !!s.nodes[n.id]);
+      n._g.classList.toggle("sel", s.primary === n.id);
+    });
+    EDGES.forEach(function (e) {
+      e._g.classList.toggle("dim", !laneOk(e));
+      e._g.classList.toggle("hl", !!s.edges[e.id]);
+    });
+  }
+
+  function pill(state, text) {
+    var cls = state === "blocked" ? "block" : state === "idle" ? "wait" : "ok";
+    return '<span class="pill ' + cls + '">' + esc(text) + "</span>";
+  }
+
+  function nodeHtml(n) {
+    var out = EDGES.filter(function (e) { return e.from === n.id; });
+    var inc = EDGES.filter(function (e) { return e.to === n.id; });
+    var rows = [];
+    out.forEach(function (e) {
+      rows.push('<li><button type="button" class="link" data-sel-edge="' + e.id + '">' + esc(e.label) + '</button><span class="faint">→ ' + esc(byId[e.to].label) + "</span></li>");
+    });
+    inc.forEach(function (e) {
+      rows.push('<li><button type="button" class="link" data-sel-edge="' + e.id + '">' + esc(e.label) + '</button><span class="faint">← ' + esc(byId[e.from].label) + "</span></li>");
+    });
+    var evs = [];
+    EVENTS.forEach(function (ev, i) {
+      if (ev.nodes.indexOf(n.id) !== -1) {
+        evs.push('<li><button type="button" class="link" data-sel-event="' + i + '">' + ev.time + " " + esc(ev.who) + " " + esc(ev.verb) + " " + esc(ev.target) + "</button></li>");
+      }
+    });
+    var prot = "";
+    if (n.protects) {
+      prot = "<h3>Protects</h3><ul class=\"chips\">" + n.protects.map(function (id) {
+        return '<li><button type="button" class="link" data-sel-node="' + id + '">' + esc(byId[id].label) + "</button></li>";
+      }).join("") + "</ul>";
+    }
+    return (
+      '<div class="meta"><span class="mono faint">' + esc(n.kind) + "</span>" + pill(n.state, n.status) + "</div>" +
+      '<div class="title">' + esc(n.label) + "</div>" +
+      "<p class=\"muted\">" + esc(n.desc) + "</p>" +
+      "<h3>Source</h3><code class=\"src\">" + esc(n.src) + "</code>" +
+      prot +
+      "<h3>Connections</h3>" + (rows.length ? '<ul class="conn">' + rows.join("") + "</ul>" : '<p class="faint">None.</p>') +
+      (evs.length ? "<h3>Events here</h3><ul class=\"conn\">" + evs.join("") + "</ul>" : "")
+    );
+  }
+
+  function edgeHtml(e) {
+    var evs = [];
+    EVENTS.forEach(function (ev, i) {
+      if (ev.edges.indexOf(e.id) !== -1) {
+        evs.push('<li><button type="button" class="link" data-sel-event="' + i + '">' + ev.time + " " + esc(ev.who) + " " + esc(ev.verb) + " " + esc(ev.target) + "</button></li>");
+      }
+    });
+    return (
+      '<div class="meta"><span class="mono faint">Lane</span>' + pill(e.state, e.state) + "</div>" +
+      '<div class="title">' + esc(e.label) + "</div>" +
+      "<p class=\"muted\">" + esc(byId[e.from].label) + " → " + esc(byId[e.to].label) + "</p>" +
+      '<h3>Ends</h3><ul class="chips">' +
+      '<li><button type="button" class="link" data-sel-node="' + e.from + '">' + esc(byId[e.from].label) + "</button></li>" +
+      '<li><button type="button" class="link" data-sel-node="' + e.to + '">' + esc(byId[e.to].label) + "</button></li></ul>" +
+      (evs.length ? "<h3>Events</h3><ul class=\"conn\">" + evs.join("") + "</ul>" : "")
+    );
+  }
+
+  function eventHtml(i) {
+    var ev = EVENTS[i];
+    return (
+      '<div class="meta"><span class="mono faint">' + ev.time + "</span>" + pill(ev.state === "blocked" ? "blocked" : ev.cls === "wait" ? "idle" : "done", ev.pill) + "</div>" +
+      '<div class="title">' + esc(cap(ev.who)) + " " + esc(ev.verb) + " <code class=\"mono\">" + esc(ev.target) + "</code></div>" +
+      "<p class=\"" + (ev.reason ? "" : "muted") + '">' + esc(ev.reason || ev.note) + "</p>" +
+      "<h3>On the map</h3><ul class=\"chips\">" + ev.nodes.map(function (id) {
+        return '<li><button type="button" class="link" data-sel-node="' + id + '">' + esc(byId[id].label) + "</button></li>";
+      }).join("") + "</ul>"
+    );
+  }
+
+  function renderInspector() {
+    var box = document.getElementById("inspector");
+    var body;
+    if (!sel) {
+      body = "<p class=\"muted\">Select a robot, a box, a cylinder, a signal or a lane. Every object is drawn from the engine source: the workflows, the scripts, the policy and the guard. Status and events are sample data.</p>" +
+        "<p class=\"faint\">Tip: pick Planner, Developer or QA above the map to see one agent's path.</p>";
+    } else if (sel.type === "node") {
+      body = nodeHtml(byId[sel.id]);
+    } else if (sel.type === "edge") {
+      body = edgeHtml(edgeById[sel.id]);
+    } else {
+      body = eventHtml(sel.id);
+    }
+    box.innerHTML =
+      '<div class="card-head"><h2 class="label">Inspector</h2>' + (sel ? '<button type="button" class="ghost" id="clear">Clear</button>' : "") + "</div>" +
+      '<div class="insp-body">' + body + "</div>";
+
+    var clear = document.getElementById("clear");
+    if (clear) clear.addEventListener("click", function () { select(null, false); });
+    box.querySelectorAll("[data-sel-node]").forEach(function (b) {
+      b.addEventListener("click", function () { select({ type: "node", id: b.getAttribute("data-sel-node") }, true); });
+    });
+    box.querySelectorAll("[data-sel-edge]").forEach(function (b) {
+      b.addEventListener("click", function () { select({ type: "edge", id: b.getAttribute("data-sel-edge") }, true); });
+    });
+    box.querySelectorAll("[data-sel-event]").forEach(function (b) {
+      b.addEventListener("click", function () { select({ type: "event", id: Number(b.getAttribute("data-sel-event")) }, true); });
+    });
+  }
+
+  function renderEvents() {
+    var ol = document.getElementById("events");
+    ol.innerHTML = "";
+    EVENTS.forEach(function (ev, i) {
+      var li = document.createElement("li");
+      var b = document.createElement("button");
+      b.type = "button";
+      var on = sel && sel.type === "event" && sel.id === i;
+      b.className = "ev " + (ev.state === "blocked" ? "blocked " : "") + (laneOkWho(ev.who) ? "" : "dim ") + (on ? "on" : "");
+      b.innerHTML =
+        '<span class="mono faint">' + ev.time + "</span>" +
+        '<span class="who ' + (ev.who === "developer" ? "developer" : ev.state === "blocked" ? "blocked" : "") + '">' + esc(cap(ev.who)) + "</span>" +
+        '<span class="evtext">' + esc(ev.verb) + " <code>" + esc(ev.target) + "</code></span>" +
+        pill(ev.state === "blocked" ? "blocked" : ev.cls === "wait" ? "idle" : "done", ev.pill);
+      b.setAttribute("aria-label", ev.time + " " + ev.who + " " + ev.verb + " " + ev.target + ". " + ev.pill);
+      b.addEventListener("click", function () { select({ type: "event", id: i }, true); });
+      li.appendChild(b);
+      ol.appendChild(li);
+    });
+  }
+
+  function render() {
+    applyClasses();
+    renderInspector();
+    renderEvents();
+  }
+
+  // Lane filter
+  document.querySelectorAll("[data-lane]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      lane = b.getAttribute("data-lane");
+      document.querySelectorAll("[data-lane]").forEach(function (x) {
+        x.setAttribute("aria-pressed", String(x === b));
+      });
+      render();
+    });
+  });
+
+  // Toggles
+  document.getElementById("tg-guards").addEventListener("change", function (e) {
+    svg.classList.toggle("no-guards", !e.target.checked);
+  });
+  document.getElementById("tg-flow").addEventListener("change", function (e) {
+    svg.classList.toggle("anim", e.target.checked);
+  });
+  svg.classList.add("anim");
+
+  // Keyboard: Escape clears the selection
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && sel) select(null, false);
+  });
+
+  // Elapsed timer for the sample run
+  (function () {
+    var el2 = document.getElementById("elapsed");
+    var total = 14 * 60 + 32;
+    setInterval(function () {
+      total += 1;
+      var h = String(Math.floor(total / 3600)).padStart(2, "0");
+      var m = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
+      var s = String(total % 60).padStart(2, "0");
+      el2.textContent = h + ":" + m + ":" + s;
+    }, 1000);
+  })();
+
+  // Start
+  applyView();
+  requestAnimationFrame(function () {
+    fitAll();
+    render();
+  });
+  window.addEventListener("resize", function () {
+    if (!sel) fitAll();
+  });
+})();
+</script>
+</body>
+</html>
