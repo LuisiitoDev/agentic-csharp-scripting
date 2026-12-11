@@ -6,25 +6,29 @@
   <title>Forgetron activity · live topology</title>
   <style>
     :root {
-      --navy-base: #0A1220;
-      --navy-surface: #111B2E;
-      --navy-raised: #17233A;
-      --navy-border: #22324F;
-      --teal: #2DD4BF;
-      --teal-glow: #14B8A6;
-      --teal-deep: #0F766E;
-      --red: #F05252;
-      --red-glow: #B91C1C;
-      --text: #E6F7F5;
-      --muted: #8BA3B5;
-      --faint: #5B7083;
+      --navy-base: #02060D;
+      --navy-surface: #061422;
+      --navy-raised: #0A1B2C;
+      --navy-border: #14435C;
+      --teal: #5EE7FF;
+      --teal-glow: #22D3EE;
+      --teal-deep: #0E7490;
+      --red: #FF5C7A;
+      --red-glow: #BE1848;
+      --text: #DDFBFF;
+      --muted: #7FB6C9;
+      --faint: #4C7A8E;
       --sans: Inter, -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
       --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --holo: 94, 231, 255;   /* hologram cyan, as r, g, b */
+      --tilt: 16deg;          /* how far the projected plane leans back */
     }
     * { box-sizing: border-box; }
     html, body { margin: 0; }
     body {
-      background: var(--navy-base);
+      background:
+        radial-gradient(1200px 600px at 50% -10%, rgba(var(--holo), 0.10), transparent 70%),
+        var(--navy-base);
       color: var(--text);
       font: 400 14px/20px var(--sans);
       min-height: 100vh;
@@ -42,7 +46,7 @@
     header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
       padding: 12px 24px;
-      background: rgba(17, 27, 46, 0.9);
+      background: rgba(6, 20, 34, 0.9);
       border-bottom: 1px solid var(--navy-border);
       backdrop-filter: blur(10px);
     }
@@ -52,8 +56,11 @@
       background: var(--navy-raised); border: 1px solid var(--navy-border);
       display: grid; place-items: center;
     }
-    .mark span { width: 10px; height: 10px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 10px rgba(45, 212, 191, 0.6); }
-    h1 { font: 600 22px/30px var(--sans); letter-spacing: -0.01em; }
+    .mark span { width: 10px; height: 10px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 10px rgba(94, 231, 255, 0.6); }
+    h1 {
+      font: 600 22px/30px var(--sans); letter-spacing: 0.02em; color: var(--text);
+      text-shadow: -1px 0 rgba(255, 92, 200, 0.45), 1px 0 rgba(var(--holo), 0.7), 0 0 14px rgba(var(--holo), 0.55);
+    }
     .chip {
       display: inline-flex; align-items: center; gap: 8px;
       padding: 4px 10px; border-radius: 8px;
@@ -61,15 +68,15 @@
       color: var(--muted); font-size: 13px; white-space: nowrap;
     }
     .chip.live { color: var(--teal); }
-    .chip.offline { color: var(--red); border-color: rgba(240, 82, 82, 0.6); }
+    .chip.offline { color: var(--red); border-color: rgba(255, 92, 122, 0.6); }
     .chip.running b { color: var(--teal); font-weight: 600; }
     .chip.failed b { color: var(--red); font-weight: 600; }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); }
     .dot.pulse { animation: pulse 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
     .chip.offline .dot { background: var(--red); animation: none; }
     @keyframes pulse {
-      0%, 100% { opacity: 1; box-shadow: 0 0 8px rgba(45, 212, 191, 0.6); }
-      50% { opacity: 0.5; box-shadow: 0 0 2px rgba(45, 212, 191, 0.2); }
+      0%, 100% { opacity: 1; box-shadow: 0 0 8px rgba(94, 231, 255, 0.6); }
+      50% { opacity: 0.5; box-shadow: 0 0 2px rgba(94, 231, 255, 0.2); }
     }
     .btn {
       background: var(--navy-raised); border: 1px solid var(--navy-border); color: var(--text);
@@ -85,8 +92,9 @@
       display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr);
     }
     .card {
-      background: rgba(17, 27, 46, 0.86);
-      border: 1px solid var(--navy-border);
+      background: linear-gradient(180deg, rgba(var(--holo), 0.06), rgba(6, 20, 34, 0.72) 40%);
+      border: 1px solid rgba(var(--holo), 0.28);
+      box-shadow: 0 0 0 1px rgba(var(--holo), 0.05), 0 0 24px rgba(var(--holo), 0.08), inset 0 0 24px rgba(var(--holo), 0.05);
       border-radius: 14px;
       min-width: 0;
       display: flex; flex-direction: column;
@@ -100,7 +108,7 @@
     .muted { color: var(--muted); }
     .faint { color: var(--faint); }
     .notice {
-      border: 1px solid rgba(240, 82, 82, 0.6); background: rgba(185, 28, 28, 0.18); color: var(--text);
+      border: 1px solid rgba(255, 92, 122, 0.6); background: rgba(190, 24, 72, 0.18); color: var(--text);
       border-radius: 12px; padding: 10px 14px; font-size: 13px;
     }
     .notice[hidden] { display: none; }
@@ -118,11 +126,11 @@
       background: transparent; border: 0; color: var(--muted);
       padding: 6px 12px; border-radius: 7px; cursor: pointer; font-size: 13px; min-height: 32px;
     }
-    .seg button[aria-pressed="true"] { background: var(--navy-raised); color: var(--teal); box-shadow: inset 0 0 0 1px rgba(45, 212, 191, 0.35); }
+    .seg button[aria-pressed="true"] { background: var(--navy-raised); color: var(--teal); box-shadow: inset 0 0 0 1px rgba(94, 231, 255, 0.35); }
     .seg button:hover, .zoom button:hover { color: var(--text); }
     .toggles { display: flex; gap: 14px; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
     .toggles label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-    .toggles input { accent-color: #2DD4BF; }
+    .toggles input { accent-color: #5EE7FF; }
     .zoom {
       display: inline-flex; align-items: center; gap: 2px;
       background: var(--navy-base); border: 1px solid var(--navy-border); border-radius: 10px; padding: 3px;
@@ -135,18 +143,75 @@
       min-height: 480px;
       overflow: hidden;
       border-radius: 0 0 14px 14px;
+      perspective: 1600px;
+      perspective-origin: 50% 0%;
       background:
-        radial-gradient(760px 460px at 12% 6%, rgba(20, 184, 166, 0.20), transparent 70%),
-        radial-gradient(680px 420px at 94% 4%, rgba(185, 28, 28, 0.18), transparent 70%),
-        #0A1220;
+        radial-gradient(60% 45% at 50% 100%, rgba(var(--holo), 0.22), transparent 70%),
+        radial-gradient(680px 420px at 94% 4%, rgba(190, 24, 72, 0.12), transparent 70%),
+        #02060D;
     }
+
+    /* ---------- Hologram ---------- */
+    /* The map is a plane of light, leaning back over a projector at the bottom edge. */
+    .holo-stage {
+      position: absolute; inset: 0;
+      transform-origin: 50% 100%;
+      transform: rotateX(var(--tilt));
+      animation: hover 7s ease-in-out infinite;
+    }
+    .flat .holo-stage { --tilt: 0deg; }
+    @keyframes hover {
+      0%, 100% { transform: rotateX(var(--tilt)) translateY(0); }
+      50% { transform: rotateX(var(--tilt)) translateY(-6px); }
+    }
+    /* Projector: an emitter and a soft beam rising into the plane. */
+    .projector {
+      position: absolute; left: 50%; bottom: -18px; width: min(70%, 760px); height: 70%;
+      transform: translateX(-50%);
+      background: radial-gradient(50% 100% at 50% 100%, rgba(var(--holo), 0.20), rgba(var(--holo), 0.04) 60%, transparent 75%);
+      clip-path: polygon(46% 100%, 54% 100%, 100% 0, 0 0);
+      pointer-events: none;
+    }
+    .projector::after {
+      content: ""; position: absolute; left: 50%; bottom: 10px; width: 160px; height: 18px; transform: translateX(-50%);
+      border-radius: 50%; background: rgba(var(--holo), 0.55); filter: blur(8px);
+    }
+    /* Scanlines, a slow bright band and a faint flicker over the whole projection. */
+    .holo-scan {
+      position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+      background:
+        repeating-linear-gradient(180deg, rgba(var(--holo), 0.07) 0 1px, transparent 1px 3px),
+        linear-gradient(180deg, transparent 0%, rgba(var(--holo), 0.10) 50%, transparent 100%);
+      background-size: 100% 3px, 100% 220px;
+      background-repeat: repeat, no-repeat;
+      animation: scan 6s linear infinite, flicker 5s steps(1) infinite;
+    }
+    @keyframes scan {
+      from { background-position: 0 0, 0 -220px; }
+      to { background-position: 0 0, 0 calc(100% + 220px); }
+    }
+    @keyframes flicker {
+      0%, 100% { opacity: 1; } 41% { opacity: 0.86; } 42% { opacity: 1; } 77% { opacity: 0.93; } 78% { opacity: 1; }
+    }
+    /* Corner brackets of the projection field. */
+    .holo-frame { position: absolute; inset: 10px; pointer-events: none; }
+    .holo-frame::before, .holo-frame::after {
+      content: ""; position: absolute; width: 26px; height: 26px; border: 2px solid rgba(var(--holo), 0.55);
+      filter: drop-shadow(0 0 4px rgba(var(--holo), 0.8));
+    }
+    .holo-frame::before { left: 0; top: 0; border-right: 0; border-bottom: 0; }
+    .holo-frame::after { right: 0; top: 0; border-left: 0; border-bottom: 0; }
+
     svg#map {
       width: 100%; height: 100%; display: block;
       touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
+      filter: drop-shadow(0 0 3px rgba(var(--holo), 0.45));
     }
     svg#map.dragging { cursor: grabbing; }
 
-    .zlabel { font: 600 15px var(--sans); letter-spacing: 0.1em; fill: var(--faint); }
+    .zlabel { font: 600 15px var(--mono); letter-spacing: 0.18em; fill: var(--teal); fill-opacity: 0.55; }
+    .packet { fill: #DDFBFF; }
+    .blocked .packet { fill: var(--red); }
 
     /* Nodes */
     .node { cursor: pointer; outline: none; }
@@ -155,11 +220,11 @@
     .node.hl .ring { opacity: 0.8; }
     .node.sel .ring { opacity: 1; stroke: var(--text); }
     .node .art { transition: filter 0.2s; }
-    .node.active .art { filter: drop-shadow(0 0 10px rgba(45, 212, 191, 0.45)); }
-    .node.blocked .art { filter: drop-shadow(0 0 10px rgba(240, 82, 82, 0.5)); }
+    .node.active .art { filter: drop-shadow(0 0 10px rgba(94, 231, 255, 0.45)); }
+    .node.blocked .art { filter: drop-shadow(0 0 10px rgba(255, 92, 122, 0.5)); }
     .node:focus-visible .ring { opacity: 1; }
     .node .nlabel {
-      font: 600 20px var(--sans); fill: var(--text);
+      font: 600 20px var(--sans); fill: var(--text); letter-spacing: 0.04em;
       paint-order: stroke; stroke: var(--navy-base); stroke-width: 6px; stroke-linejoin: round;
     }
     .node .nsub {
@@ -196,18 +261,19 @@
     .lane-off .node:not(.lane-on), .lane-off .edge:not(.lane-on) { opacity: 0.18; }
     .no-guards .guard { display: none; }
     .no-anim .eline { animation: none !important; }
+    .no-anim .packet { display: none; }
 
     .map-hint {
       position: absolute; left: 14px; bottom: 12px;
       font-size: 12px; color: var(--faint);
-      background: rgba(10, 18, 32, 0.8); border: 1px solid var(--navy-border); border-radius: 8px; padding: 4px 8px;
+      background: rgba(2, 8, 16, 0.8); border: 1px solid var(--navy-border); border-radius: 8px; padding: 4px 8px;
       pointer-events: none;
     }
     .legend {
       position: absolute; right: 14px; bottom: 12px;
       display: flex; gap: 14px; flex-wrap: wrap; align-items: center;
       font-size: 12px; color: var(--muted);
-      background: rgba(10, 18, 32, 0.8); border: 1px solid var(--navy-border); border-radius: 8px; padding: 6px 10px;
+      background: rgba(2, 8, 16, 0.8); border: 1px solid var(--navy-border); border-radius: 8px; padding: 6px 10px;
       pointer-events: none;
     }
     .legend i { display: inline-block; width: 22px; height: 0; border-top: 2px solid var(--teal); vertical-align: middle; margin-right: 6px; }
@@ -237,8 +303,8 @@
       padding: 10px 12px; cursor: pointer; text-align: left; transition: border-color 0.2s, opacity 0.2s;
     }
     .ev:hover { border-color: var(--muted); }
-    .ev.on { border-color: var(--teal); box-shadow: 0 0 0 1px rgba(45, 212, 191, 0.35); }
-    .ev.blocked { border-color: rgba(240, 82, 82, 0.6); }
+    .ev.on { border-color: var(--teal); box-shadow: 0 0 0 1px rgba(94, 231, 255, 0.35); }
+    .ev.blocked { border-color: rgba(255, 92, 122, 0.6); }
     .ev.blocked.on { border-color: var(--red); }
     .ev.dim { opacity: 0.4; }
     .ev .mono { font-size: 13px; }
@@ -256,8 +322,8 @@
       display: inline-block; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--navy-border);
       font: 500 12px/16px var(--sans); letter-spacing: 0.04em; white-space: nowrap;
     }
-    .pill.ok { color: var(--teal); border-color: rgba(45, 212, 191, 0.4); background: rgba(15, 118, 110, 0.3); }
-    .pill.block { color: var(--red); border-color: var(--red); background: rgba(185, 28, 28, 0.3); }
+    .pill.ok { color: var(--teal); border-color: rgba(94, 231, 255, 0.4); background: rgba(14, 116, 144, 0.3); }
+    .pill.block { color: var(--red); border-color: var(--red); background: rgba(190, 24, 72, 0.3); }
     .pill.wait { color: var(--muted); background: var(--navy-base); }
     .empty { padding: 16px; color: var(--muted); }
 
@@ -273,6 +339,8 @@
       .legend { display: none; }
     }
     @media (max-width: 600px) {
+      .map-wrap { --tilt: 10deg; }
+      .holo-scan { background-size: 100% 4px, 100% 160px; }
       header { padding: 12px 16px; }
       main { padding: 12px; gap: 12px; }
       h1 { font-size: 18px; line-height: 26px; }
@@ -280,10 +348,18 @@
       main > * { min-width: 0; max-width: 100%; }
       .map-wrap { height: 480px; }
       .map-hint { display: none; }
+      svg#map { filter: none; }
       .ev { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
       .ev .evtext { flex-basis: 100%; order: 3; }
       .ev .pill { margin-left: auto; }
       footer { padding: 12px 16px; }
+    }
+    /* No hover, sweep, scan drift, flicker or packet motion for people who ask for less motion. */
+    @media (prefers-reduced-motion: reduce) {
+      .holo-stage, .holo-scan, .dot.pulse { animation: none !important; }
+      .holo-stage { transform: rotateX(var(--tilt)); }
+      .flat .holo-stage { transform: none; }
+      .eline { animation: none !important; }
     }
   </style>
 </head>
@@ -323,6 +399,7 @@
       <div class="toggles">
         <label><input type="checkbox" id="tg-guards" checked> Guardrails</label>
         <label><input type="checkbox" id="tg-flow" checked> Live flow</label>
+        <label><input type="checkbox" id="tg-tilt" checked> 3D tilt</label>
       </div>
       <div class="zoom" role="group" aria-label="Zoom">
         <button type="button" id="zo" aria-label="Zoom out">−</button>
@@ -332,28 +409,30 @@
     </div>
 
     <div class="map-wrap" id="wrap">
+      <div class="projector" aria-hidden="true"></div>
+      <div class="holo-stage" id="stage">
       <svg id="map" role="img" aria-label="Topology of the Forgetron pipeline. Each robot is an entry workflow whose state comes from its latest GitHub Actions run. Select anything for details.">
         <defs>
           <pattern id="iso" width="60" height="60" patternUnits="userSpaceOnUse" patternTransform="matrix(0.866 0.5 -0.866 0.5 0 0)">
-            <path d="M0 0 H60 M0 0 V60" stroke="#22324F" stroke-width="1" fill="none"/>
+            <path d="M0 0 H60 M0 0 V60" stroke="#14435C" stroke-width="1" fill="none"/>
           </pattern>
           <linearGradient id="cabGlass" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#1D3446"/><stop offset="1" stop-color="#0F2A2F"/>
+            <stop offset="0" stop-color="rgba(94,231,255,0.18)"/><stop offset="1" stop-color="rgba(94,231,255,0.10)"/>
           </linearGradient>
           <linearGradient id="sweep" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stop-color="#2DD4BF" stop-opacity="0.22"/><stop offset="1" stop-color="#2DD4BF" stop-opacity="0"/>
+            <stop offset="0" stop-color="#5EE7FF" stop-opacity="0.22"/><stop offset="1" stop-color="#5EE7FF" stop-opacity="0"/>
           </linearGradient>
           <radialGradient id="towerGlow">
-            <stop offset="0" stop-color="#2DD4BF" stop-opacity="0.35"/><stop offset="1" stop-color="#2DD4BF" stop-opacity="0"/>
+            <stop offset="0" stop-color="#5EE7FF" stop-opacity="0.35"/><stop offset="1" stop-color="#5EE7FF" stop-opacity="0"/>
           </radialGradient>
           <pattern id="stripes" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <rect width="12" height="12" fill="#F05252"/><rect width="6" height="12" fill="#E6F7F5"/>
+            <rect width="12" height="12" fill="#FF5C7A"/><rect width="6" height="12" fill="#DDFBFF"/>
           </pattern>
           <filter id="glow" x="-80%" y="-80%" width="260%" height="260%">
             <feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
           </filter>
           <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-            <path d="M0 0 L10 5 L0 10 z" fill="#8BA3B5"/>
+            <path d="M0 0 L10 5 L0 10 z" fill="#7FB6C9"/>
           </marker>
         </defs>
         <g id="vp">
@@ -362,13 +441,16 @@
           <g id="nodes"></g>
         </g>
       </svg>
+      </div>
+      <div class="holo-scan" aria-hidden="true"></div>
+      <div class="holo-frame" aria-hidden="true"></div>
       <div class="map-hint" aria-hidden="true">Drag to pan · wheel to zoom · select a node, lane or run</div>
       <div class="legend" aria-hidden="true">
         <span><i></i>active</span>
         <span><i class="d"></i>idle</span>
         <span><i class="r"></i>blocked</span>
-        <span><b style="background:#2DD4BF"></b>passed</span>
-        <span><b style="background:#F05252"></b>failed</span>
+        <span><b style="background:#5EE7FF"></b>passed</span>
+        <span><b style="background:#FF5C7A"></b>failed</span>
       </div>
     </div>
   </section>
@@ -599,11 +681,18 @@
     return Math.floor(s / 86400) + " d ago";
   }
 
-  // Ground plate and the radar cone (decoration).
-  el("polygon", { points: "30,430 800,30 1570,430 800,830", fill: "rgba(17,27,46,0.55)", stroke: "#22324F", "stroke-width": 1.5 }, groups.ground);
+  // Ground plate of light, rings under the tower and a turning radar sweep (decoration).
+  var REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el("polygon", { points: "30,430 800,30 1570,430 800,830", fill: "rgba(94,231,255,0.04)", stroke: "#5EE7FF", "stroke-opacity": 0.55, "stroke-width": 2, filter: "url(#glow)" }, groups.ground);
   el("polygon", { points: "30,430 800,30 1570,430 800,830", fill: "url(#iso)", opacity: 0.9 }, groups.ground);
+  el("polygon", { points: "90,430 800,61 1510,430 800,799", fill: "none", stroke: "#5EE7FF", "stroke-opacity": 0.18, "stroke-dasharray": "2 10" }, groups.ground);
   el("ellipse", { cx: 800, cy: 430, rx: 300, ry: 170, fill: "url(#towerGlow)" }, groups.ground);
-  el("path", { d: "M800 226 L1290 40 A 560 560 0 0 1 1262 300 Z", fill: "url(#sweep)", opacity: 0.85 }, groups.ground);
+  [150, 230, 310].forEach(function (r, i) {
+    el("ellipse", { cx: 800, cy: 560, rx: r, ry: r * 0.5, fill: "none", stroke: "#5EE7FF", "stroke-opacity": 0.32 - i * 0.08, "stroke-width": 1.5, "stroke-dasharray": i === 1 ? "1 9" : "" }, groups.ground);
+  });
+  var radar = el("g", { transform: "translate(800 430) scale(1 0.52)" }, groups.ground);
+  var wedge = el("path", { d: "M0 0 L560 0 A 560 560 0 0 0 485 -280 Z", fill: "url(#sweep)", opacity: 0.85 }, radar);
+  el("animateTransform", { attributeName: "transform", type: "rotate", from: "0", to: "360", dur: "9s", repeatCount: "indefinite" }, wedge);
   el("text", { "class": "zlabel", x: 40, y: 60 }, groups.ground).textContent = "TARGET REPO · GITHUB";
   el("text", { "class": "zlabel", x: 1290, y: 60 }, groups.ground).textContent = "STORAGE";
   el("text", { "class": "zlabel", x: 40, y: 800 }, groups.ground).textContent = "ENGINE · THIS REPO";
@@ -611,77 +700,77 @@
   // Object drawings, centred on (0,0).
   function axolotl(g, cx, cy, s) {
     var a = el("g", { transform: "translate(" + cx + " " + cy + ") scale(" + s + ")" }, g);
-    el("path", { d: "M-6 -2 L-22 -14 M-6 2 L-24 4 M-6 6 L-20 14", stroke: "#2DD4BF", "stroke-width": 2.5, "stroke-linecap": "round", fill: "none" }, a);
-    el("path", { d: "M6 -2 L22 -14 M6 2 L24 4 M6 6 L20 14", stroke: "#2DD4BF", "stroke-width": 2.5, "stroke-linecap": "round", fill: "none" }, a);
-    el("ellipse", { cx: 0, cy: 0, rx: 24, ry: 17, fill: "#2DD4BF" }, a);
-    el("circle", { cx: -8, cy: -4, r: 2.6, fill: "#0A1220" }, a);
-    el("circle", { cx: 8, cy: -4, r: 2.6, fill: "#0A1220" }, a);
-    el("path", { d: "M-6 5 Q0 10 6 5", stroke: "#0A1220", "stroke-width": 2, fill: "none", "stroke-linecap": "round" }, a);
+    el("path", { d: "M-6 -2 L-22 -14 M-6 2 L-24 4 M-6 6 L-20 14", stroke: "#5EE7FF", "stroke-width": 2.5, "stroke-linecap": "round", fill: "none" }, a);
+    el("path", { d: "M6 -2 L22 -14 M6 2 L24 4 M6 6 L20 14", stroke: "#5EE7FF", "stroke-width": 2.5, "stroke-linecap": "round", fill: "none" }, a);
+    el("ellipse", { cx: 0, cy: 0, rx: 24, ry: 17, fill: "#5EE7FF" }, a);
+    el("circle", { cx: -8, cy: -4, r: 2.6, fill: "#02060D" }, a);
+    el("circle", { cx: 8, cy: -4, r: 2.6, fill: "#02060D" }, a);
+    el("path", { d: "M-6 5 Q0 10 6 5", stroke: "#02060D", "stroke-width": 2, fill: "none", "stroke-linecap": "round" }, a);
   }
   function tower(g, muted) {
-    var c = muted ? "#5B7083" : "#2DD4BF";
+    var c = muted ? "#4C7A8E" : "#5EE7FF";
     el("ellipse", { cx: 0, cy: 132, rx: 170, ry: 44, fill: c, "fill-opacity": 0.12 }, g);
-    el("ellipse", { cx: 0, cy: 128, rx: 132, ry: 34, fill: "#0F2A2F", stroke: c, "stroke-opacity": 0.5, "stroke-width": 1.5 }, g);
-    el("polygon", { points: "-64,-6 64,-6 88,126 -88,126", fill: "#143036", stroke: c, "stroke-opacity": 0.5, "stroke-width": 2 }, g);
-    el("polygon", { points: "-96,-70 96,-70 72,-6 -72,-6", fill: "#0F2A2F", stroke: c, "stroke-width": 2 }, g);
+    el("ellipse", { cx: 0, cy: 128, rx: 132, ry: 34, fill: "rgba(94,231,255,0.10)", stroke: c, "stroke-opacity": 0.5, "stroke-width": 1.5 }, g);
+    el("polygon", { points: "-64,-6 64,-6 88,126 -88,126", fill: "rgba(94,231,255,0.07)", stroke: c, "stroke-opacity": 0.5, "stroke-width": 2 }, g);
+    el("polygon", { points: "-96,-70 96,-70 72,-6 -72,-6", fill: "rgba(94,231,255,0.10)", stroke: c, "stroke-width": 2 }, g);
     el("polygon", { points: "-88,-130 88,-130 96,-70 -96,-70", fill: "url(#cabGlass)", stroke: c, "stroke-width": 2 }, g);
     el("line", { x1: -30, y1: -130, x2: -30, y2: -70, stroke: c, "stroke-opacity": 0.35 }, g);
     el("line", { x1: 30, y1: -130, x2: 30, y2: -70, stroke: c, "stroke-opacity": 0.35 }, g);
     axolotl(g, 0, -100, 1.5);
-    el("polygon", { points: "-104,-132 0,-176 104,-132 88,-130 -88,-130", fill: "#17233A", stroke: c, "stroke-opacity": 0.6 }, g);
+    el("polygon", { points: "-104,-132 0,-176 104,-132 88,-130 -88,-130", fill: "rgba(94,231,255,0.10)", stroke: c, "stroke-opacity": 0.6 }, g);
     el("line", { x1: 0, y1: -176, x2: 0, y2: -214, stroke: c, "stroke-width": 3 }, g);
     el("circle", { cx: 0, cy: -220, r: 6, fill: c, filter: "url(#glow)" }, g);
   }
   function robot(g, muted) {
-    var c = muted ? "#5B7083" : "#2DD4BF";
+    var c = muted ? "#4C7A8E" : "#5EE7FF";
     el("ellipse", { cx: 0, cy: 50, rx: 42, ry: 11, fill: c, "fill-opacity": 0.3 }, g);
     el("line", { x1: 0, y1: -22, x2: 0, y2: -36, stroke: c, "stroke-width": 2 }, g);
     el("circle", { cx: 0, cy: -40, r: 4, fill: c }, g);
-    el("rect", { x: -30, y: -22, width: 60, height: 44, rx: 13, fill: "#17233A", stroke: c, "stroke-width": 2 }, g);
+    el("rect", { x: -30, y: -22, width: 60, height: 44, rx: 13, fill: "rgba(94,231,255,0.10)", stroke: c, "stroke-width": 2 }, g);
     el("rect", { x: -17, y: -8, width: 10, height: 8, rx: 2, fill: c }, g);
     el("rect", { x: 7, y: -8, width: 10, height: 8, rx: 2, fill: c }, g);
-    el("rect", { x: -18, y: 26, width: 36, height: 14, rx: 5, fill: "#17233A", stroke: c, "stroke-width": 1.5 }, g);
+    el("rect", { x: -18, y: 26, width: 36, height: 14, rx: 5, fill: "rgba(94,231,255,0.10)", stroke: c, "stroke-width": 1.5 }, g);
   }
   function cylinder(g) {
-    el("ellipse", { cx: 0, cy: 52, rx: 60, ry: 17, fill: "#2DD4BF", "fill-opacity": 0.18 }, g);
-    el("path", { d: "M-44 -30 V38 A44 15 0 0 0 44 38 V-30 Z", fill: "#17233A", stroke: "#2DD4BF", "stroke-width": 2, "stroke-opacity": 0.8 }, g);
-    el("ellipse", { cx: 0, cy: -30, rx: 44, ry: 15, fill: "#1D3446", stroke: "#2DD4BF", "stroke-width": 2 }, g);
-    el("path", { d: "M-44 0 A44 15 0 0 0 44 0", fill: "none", stroke: "#2DD4BF", "stroke-opacity": 0.4 }, g);
+    el("ellipse", { cx: 0, cy: 52, rx: 60, ry: 17, fill: "#5EE7FF", "fill-opacity": 0.18 }, g);
+    el("path", { d: "M-44 -30 V38 A44 15 0 0 0 44 38 V-30 Z", fill: "rgba(94,231,255,0.10)", stroke: "#5EE7FF", "stroke-width": 2, "stroke-opacity": 0.8 }, g);
+    el("ellipse", { cx: 0, cy: -30, rx: 44, ry: 15, fill: "rgba(94,231,255,0.18)", stroke: "#5EE7FF", "stroke-width": 2 }, g);
+    el("path", { d: "M-44 0 A44 15 0 0 0 44 0", fill: "none", stroke: "#5EE7FF", "stroke-opacity": 0.4 }, g);
   }
   function block(g, muted) {
-    var c = muted ? "#5B7083" : "#2DD4BF";
+    var c = muted ? "#4C7A8E" : "#5EE7FF";
     el("ellipse", { cx: 0, cy: 60, rx: 86, ry: 20, fill: c, "fill-opacity": 0.2 }, g);
-    el("polygon", { points: "-72,-6 0,-44 72,-6 0,32", fill: "#1B2B45", stroke: c, "stroke-width": 2 }, g);
-    el("polygon", { points: "-72,-6 0,32 0,72 -72,34", fill: "#122036", stroke: c, "stroke-width": 2, "stroke-opacity": 0.8 }, g);
-    el("polygon", { points: "0,32 72,-6 72,34 0,72", fill: "#0E1A2E", stroke: c, "stroke-width": 2, "stroke-opacity": 0.8 }, g);
+    el("polygon", { points: "-72,-6 0,-44 72,-6 0,32", fill: "rgba(94,231,255,0.16)", stroke: c, "stroke-width": 2 }, g);
+    el("polygon", { points: "-72,-6 0,32 0,72 -72,34", fill: "rgba(94,231,255,0.08)", stroke: c, "stroke-width": 2, "stroke-opacity": 0.8 }, g);
+    el("polygon", { points: "0,32 72,-6 72,34 0,72", fill: "rgba(94,231,255,0.05)", stroke: c, "stroke-width": 2, "stroke-opacity": 0.8 }, g);
   }
   function plug(g, muted) {
-    var c = muted ? "#5B7083" : "#2DD4BF";
+    var c = muted ? "#4C7A8E" : "#5EE7FF";
     el("ellipse", { cx: 0, cy: 40, rx: 44, ry: 11, fill: c, "fill-opacity": 0.2 }, g);
     el("line", { x1: -12, y1: -26, x2: -12, y2: -40, stroke: c, "stroke-width": 4, "stroke-linecap": "round" }, g);
     el("line", { x1: 12, y1: -26, x2: 12, y2: -40, stroke: c, "stroke-width": 4, "stroke-linecap": "round" }, g);
-    el("rect", { x: -30, y: -26, width: 60, height: 46, rx: 10, fill: "#17233A", stroke: c, "stroke-width": 2 }, g);
+    el("rect", { x: -30, y: -26, width: 60, height: 46, rx: 10, fill: "rgba(94,231,255,0.10)", stroke: c, "stroke-width": 2 }, g);
     el("text", { x: 0, y: 4, "text-anchor": "middle", fill: c, "font-size": 13, "font-weight": 700, "font-family": "monospace" }, g).textContent = "MCP";
     el("line", { x1: 0, y1: 20, x2: 0, y2: 34, stroke: c, "stroke-width": 3 }, g);
   }
   function book(g, muted) {
-    var c = muted ? "#5B7083" : "#2DD4BF";
+    var c = muted ? "#4C7A8E" : "#5EE7FF";
     el("ellipse", { cx: 0, cy: 40, rx: 44, ry: 11, fill: c, "fill-opacity": 0.2 }, g);
-    el("path", { d: "M0 -22 Q-18 -32 -36 -26 V24 Q-18 18 0 28 Z", fill: "#17233A", stroke: c, "stroke-width": 2 }, g);
-    el("path", { d: "M0 -22 Q18 -32 36 -26 V24 Q18 18 0 28 Z", fill: "#122036", stroke: c, "stroke-width": 2 }, g);
+    el("path", { d: "M0 -22 Q-18 -32 -36 -26 V24 Q-18 18 0 28 Z", fill: "rgba(94,231,255,0.10)", stroke: c, "stroke-width": 2 }, g);
+    el("path", { d: "M0 -22 Q18 -32 36 -26 V24 Q18 18 0 28 Z", fill: "rgba(94,231,255,0.08)", stroke: c, "stroke-width": 2 }, g);
     el("path", { d: "M-28 -12 Q-14 -18 -6 -12 M-28 0 Q-14 -6 -6 0 M6 -12 Q14 -18 28 -12 M6 0 Q14 -6 28 0", stroke: c, "stroke-opacity": 0.6, fill: "none" }, g);
   }
   function person(g) {
-    el("ellipse", { cx: 0, cy: 32, rx: 32, ry: 8, fill: "#2DD4BF", "fill-opacity": 0.2 }, g);
-    el("circle", { cx: 0, cy: -22, r: 15, fill: "#17233A", stroke: "#2DD4BF", "stroke-width": 2 }, g);
-    el("path", { d: "M-30 28 Q-30 -2 0 -2 Q30 -2 30 28 Z", fill: "#17233A", stroke: "#2DD4BF", "stroke-width": 2 }, g);
+    el("ellipse", { cx: 0, cy: 32, rx: 32, ry: 8, fill: "#5EE7FF", "fill-opacity": 0.2 }, g);
+    el("circle", { cx: 0, cy: -22, r: 15, fill: "rgba(94,231,255,0.10)", stroke: "#5EE7FF", "stroke-width": 2 }, g);
+    el("path", { d: "M-30 28 Q-30 -2 0 -2 Q30 -2 30 28 Z", fill: "rgba(94,231,255,0.10)", stroke: "#5EE7FF", "stroke-width": 2 }, g);
   }
   function signal(g, bad, arm) {
-    var c = bad ? "#F05252" : "#2DD4BF";
-    el("ellipse", { cx: 0, cy: 26, rx: 16, ry: 5, fill: "#22324F" }, g);
-    el("line", { x1: 0, y1: 24, x2: 0, y2: -18, stroke: "#2F4A66", "stroke-width": 3 }, g);
+    var c = bad ? "#FF5C7A" : "#5EE7FF";
+    el("ellipse", { cx: 0, cy: 26, rx: 16, ry: 5, fill: "#14435C" }, g);
+    el("line", { x1: 0, y1: 24, x2: 0, y2: -18, stroke: "#2A6B85", "stroke-width": 3 }, g);
     el("circle", { cx: 0, cy: -26, r: 9, fill: c, filter: "url(#glow)" }, g);
-    if (arm) el("rect", { x: -40, y: -8, width: 80, height: 14, rx: 2, fill: "url(#stripes)", stroke: "#E6F7F5", "stroke-opacity": 0.5, transform: "rotate(-14)" }, g);
+    if (arm) el("rect", { x: -40, y: -8, width: 80, height: 14, rx: 2, fill: "url(#stripes)", stroke: "#DDFBFF", "stroke-opacity": 0.5, transform: "rotate(-14)" }, g);
   }
 
   // ---------------------------------------------------------------
@@ -797,11 +886,23 @@
       var t = p.getPointAtLength(len * 0.5 + 1);
       var ang = Math.atan2(t.y - m.y, t.x - m.x) * 180 / Math.PI;
       var bar = el("g", { "class": "barrier", transform: "translate(" + m.x + " " + m.y + ") rotate(" + ang + ")" }, g);
-      el("rect", { x: -32, y: -7, width: 64, height: 14, rx: 2, fill: "url(#stripes)", stroke: "#E6F7F5", "stroke-opacity": 0.5 }, bar);
-      el("circle", { cx: -32, cy: -15, r: 6, fill: "#F05252", filter: "url(#glow)" }, bar);
+      el("rect", { x: -32, y: -7, width: 64, height: 14, rx: 2, fill: "url(#stripes)", stroke: "#DDFBFF", "stroke-opacity": 0.5 }, bar);
+      el("circle", { cx: -32, cy: -15, r: 6, fill: "#FF5C7A", filter: "url(#glow)" }, bar);
       ly = m.y + 34;
     }
     el("text", { "class": "elabel", x: lx, y: ly, "text-anchor": "middle" }, g).textContent = e.label;
+    // Data packets travel along lanes that are running now (or, reversed, along a blocked lane).
+    if (e.state === "active" || e.state === "blocked") {
+      p.setAttribute("id", "lane-" + e.id);
+      [0, 1].forEach(function (i) {
+        var dot = el("circle", { "class": "packet", r: 5, filter: "url(#glow)" }, g);
+        var mo = el("animateMotion", { dur: "2.4s", begin: (i * 1.2) + "s", repeatCount: "indefinite",
+          keyPoints: e.state === "blocked" ? "1;0" : "0;1", keyTimes: "0;1", calcMode: "linear" }, dot);
+        var mp = el("mpath", {}, mo);
+        mp.setAttribute("href", "#lane-" + e.id);
+        mp.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", "#lane-" + e.id);
+      });
+    }
     g.addEventListener("click", function (ev) { ev.stopPropagation(); if (moved > 6) return; select({ type: "edge", id: e.id }); });
     e._g = g;
   }
@@ -861,6 +962,9 @@
     svg.parentNode.classList.toggle("lane-off", state.lane !== "all");
     svg.parentNode.classList.toggle("no-guards", !state.guards);
     svg.classList.toggle("no-anim", !state.flow);
+    if (svg.pauseAnimations) {
+      if (state.flow && !REDUCED) svg.unpauseAnimations(); else svg.pauseAnimations();
+    }
   }
 
   // ---------------------------------------------------------------
@@ -884,15 +988,16 @@
     var r = svg.getBoundingClientRect();
     return { x: clientX - r.left, y: clientY - r.top };
   }
+  function box() { return { width: svg.clientWidth, height: svg.clientHeight }; }
   function centerOn(x, y, k) {
-    var r = svg.getBoundingClientRect();
+    var r = box();
     view.k = clamp(k, MIN_K, MAX_K);
     view.x = r.width / 2 - x * view.k;
     view.y = r.height / 2 - y * view.k;
     applyView();
   }
   function fitAll() {
-    var r = svg.getBoundingClientRect();
+    var r = box();
     var fitK = Math.min(r.width / (WORLD_W * 1.02), r.height / (WORLD_H * 1.02));
     var narrow = r.width < 700;
     centerOn(800, 430, Math.max(fitK, narrow ? 0.5 : 0.72));
@@ -927,8 +1032,8 @@
     zoomAt(p.x, p.y, ev.deltaY < 0 ? 1.12 : 1 / 1.12);
   }, { passive: false });
 
-  document.getElementById("zi").addEventListener("click", function () { var r = svg.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1.2); });
-  document.getElementById("zo").addEventListener("click", function () { var r = svg.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1 / 1.2); });
+  document.getElementById("zi").addEventListener("click", function () { var r = box(); zoomAt(r.width / 2, r.height / 2, 1.2); });
+  document.getElementById("zo").addEventListener("click", function () { var r = box(); zoomAt(r.width / 2, r.height / 2, 1 / 1.2); });
   document.getElementById("fit").addEventListener("click", fitAll);
 
   document.querySelectorAll("[data-lane]").forEach(function (b) {
@@ -940,6 +1045,9 @@
   });
   document.getElementById("tg-guards").addEventListener("change", function (ev) { state.guards = ev.target.checked; applyClasses(); });
   document.getElementById("tg-flow").addEventListener("change", function (ev) { state.flow = ev.target.checked; applyClasses(); });
+  document.getElementById("tg-tilt").addEventListener("change", function (ev) {
+    document.getElementById("wrap").classList.toggle("flat", !ev.target.checked);
+  });
 
   // ---------------------------------------------------------------
   // Inspector and timeline
