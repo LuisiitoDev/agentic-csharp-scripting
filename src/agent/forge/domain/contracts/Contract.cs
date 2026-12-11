@@ -26,7 +26,7 @@ sealed class Contract
     // reported for such a payload: it is never judged under another version's rules.
     public List<ContractError> Validate(string text)
     {
-        object root;
+        object? root;
         try
         {
             root = Json.Parse(text);
@@ -56,7 +56,7 @@ sealed class Contract
     }
 
     // ----------------------------------------------------------------------- the schema subset
-    static void CheckSupported(object schemaValue, string where)
+    static void CheckSupported(object? schemaValue, string where)
     {
         if (!(schemaValue is JObject schemaObject))
         {
@@ -72,7 +72,7 @@ sealed class Contract
     static ContractSchemaError Unsupported(string where, string keyword, string requirement) =>
         new ContractSchemaError($"{where}: keyword '{keyword}' {requirement}.");
 
-    static void CheckKeyword(string where, string keyword, object value)
+    static void CheckKeyword(string where, string keyword, object? value)
     {
         switch (keyword)
         {
@@ -100,7 +100,7 @@ sealed class Contract
                 break;
             case "required":
                 RequireArray(where, keyword, value);
-                if (((List<object>)value).Any(item => !(item is string)))
+                if (JsonCast.As<List<object?>>(value).Any(item => !(item is string)))
                     throw Unsupported(where, keyword, "must list strings");
                 break;
             case "properties":
@@ -120,7 +120,7 @@ sealed class Contract
                 break;
             case "allOf":
                 RequireArray(where, keyword, value);
-                var subschemas = (List<object>)value;
+                var subschemas = JsonCast.As<List<object?>>(value);
                 for (int index = 0; index < subschemas.Count; index++)
                 {
                     CheckSupported(subschemas[index], $"{where}/allOf/{index}");
@@ -144,18 +144,18 @@ sealed class Contract
         }
     }
 
-    static void RequireArray(string where, string keyword, object value)
+    static void RequireArray(string where, string keyword, object? value)
     {
-        if (!(value is List<object>)) throw Unsupported(where, keyword, "must be an array");
+        if (!(value is List<object?>)) throw Unsupported(where, keyword, "must be an array");
     }
 
     // ----------------------------------------------------------------------- evaluating an instance
-    static bool MatchesType(string typeName, object value)
+    static bool MatchesType(string typeName, object? value)
     {
         switch (typeName)
         {
             case "object": return value is JObject;
-            case "array": return value is List<object>;
+            case "array": return value is List<object?>;
             case "string": return value is string;
             case "boolean": return value is bool;
             case "null": return value is null;
@@ -167,7 +167,7 @@ sealed class Contract
     }
 
     // Same kind and same value. 1 and 1.0 differ; true and 1 differ.
-    static bool JsonEquals(object expected, object actual)
+    static bool JsonEquals(object? expected, object? actual)
     {
         if (expected is bool || actual is bool)
             return expected is bool e && actual is bool a && e == a;
@@ -183,15 +183,15 @@ sealed class Contract
             if (!(actual is JObject ao) || eo.Count != ao.Count) return false;
             return eo.Items.All(pair => ao.Has(pair.Key) && JsonEquals(pair.Value, ao[pair.Key]));
         }
-        if (expected is List<object> el)
+        if (expected is List<object?> el)
         {
-            if (!(actual is List<object> al) || el.Count != al.Count) return false;
+            if (!(actual is List<object?> al) || el.Count != al.Count) return false;
             return el.Zip(al, JsonEquals).All(same => same);
         }
         return false;
     }
 
-    static void Evaluate(JObject schemaObject, object instance, string pointer, List<ContractError> errors)
+    static void Evaluate(JObject schemaObject, object? instance, string pointer, List<ContractError> errors)
     {
         var typeName = schemaObject.Get("type") as string;
         if (typeName is not null && !MatchesType(typeName, instance))
@@ -205,7 +205,7 @@ sealed class Contract
         }
         if (schemaObject.Has("enum"))
         {
-            var options = (List<object>)schemaObject["enum"];
+            var options = JsonCast.As<List<object?>>(schemaObject["enum"]);
             if (!options.Any(option => JsonEquals(option, instance)))
             {
                 errors.Add(new ContractError(pointer, "enum",
@@ -220,7 +220,7 @@ sealed class Contract
             case JNumber number:
                 EvaluateNumber(schemaObject, number, pointer, errors);
                 break;
-            case List<object> items:
+            case List<object?> items:
                 EvaluateArray(schemaObject, items, pointer, errors);
                 break;
             case JObject obj:
@@ -229,18 +229,18 @@ sealed class Contract
         }
         if (schemaObject.Has("allOf"))
         {
-            foreach (var sub in (List<object>)schemaObject["allOf"])
+            foreach (var sub in JsonCast.As<List<object?>>(schemaObject["allOf"]))
             {
-                Evaluate((JObject)sub, instance, pointer, errors);
+                Evaluate(JsonCast.As<JObject>(sub), instance, pointer, errors);
             }
         }
         if (schemaObject.Has("if"))
         {
             List<ContractError> probe = [];
-            Evaluate((JObject)schemaObject["if"], instance, pointer, probe);
+            Evaluate(JsonCast.As<JObject>(schemaObject["if"]), instance, pointer, probe);
             if (probe.Count == 0 && schemaObject.Has("then"))
             {
-                Evaluate((JObject)schemaObject["then"], instance, pointer, errors);
+                Evaluate(JsonCast.As<JObject>(schemaObject["then"]), instance, pointer, errors);
             }
         }
     }
@@ -249,13 +249,13 @@ sealed class Contract
     {
         if (schemaObject.Has("pattern"))
         {
-            var pattern = (string)schemaObject["pattern"];
+            var pattern = JsonCast.As<string>(schemaObject["pattern"]);
             if (!PyCompat.Ecma(pattern).IsMatch(text))
                 errors.Add(new ContractError(pointer, "pattern", $"Must match {pattern}."));
         }
         if (schemaObject.Has("minLength"))
         {
-            var minimum = (JNumber)schemaObject["minLength"];
+            var minimum = JsonCast.As<JNumber>(schemaObject["minLength"]);
             if (PyCompat.CodePointLength(text) < minimum.Integer)
                 errors.Add(new ContractError(pointer, "minLength",
                     $"Must not be shorter than {minimum.Integer} character(s)."));
@@ -265,7 +265,7 @@ sealed class Contract
     static void EvaluateNumber(JObject schemaObject, JNumber number, string pointer, List<ContractError> errors)
     {
         if (!schemaObject.Has("minimum")) return;
-        var minimum = (JNumber)schemaObject["minimum"];
+        var minimum = JsonCast.As<JNumber>(schemaObject["minimum"]);
         bool below = number.IsInteger && minimum.IsInteger
             ? number.Integer < minimum.Integer
             : AsDouble(number) < AsDouble(minimum);
@@ -277,11 +277,11 @@ sealed class Contract
 
     static string PyText(JNumber number) => number.IsInteger ? number.Integer.ToString() : number.Raw;
 
-    static void EvaluateArray(JObject schemaObject, List<object> items, string pointer, List<ContractError> errors)
+    static void EvaluateArray(JObject schemaObject, List<object?> items, string pointer, List<ContractError> errors)
     {
         if (schemaObject.Has("minItems"))
         {
-            var minimum = (JNumber)schemaObject["minItems"];
+            var minimum = JsonCast.As<JNumber>(schemaObject["minItems"]);
             if (items.Count < minimum.Integer)
                 errors.Add(new ContractError(pointer, "minItems", $"Must have at least {minimum.Integer} item(s)."));
         }
@@ -289,7 +289,7 @@ sealed class Contract
         {
             for (int index = 0; index < items.Count; index++)
             {
-                Evaluate((JObject)schemaObject["items"], items[index], $"{pointer}/{index}", errors);
+                Evaluate(JsonCast.As<JObject>(schemaObject["items"]), items[index], $"{pointer}/{index}", errors);
             }
         }
     }
@@ -302,7 +302,7 @@ sealed class Contract
         }
         if (schemaObject.Has("required"))
         {
-            foreach (string name in (List<object>)schemaObject["required"])
+            foreach (string name in JsonCast.As<List<object?>>(schemaObject["required"]).Cast<string>())
             {
                 if (!obj.Has(name))
                     errors.Add(new ContractError(pointer, "required", $"Missing the required field '{name}'."));
@@ -313,7 +313,7 @@ sealed class Contract
         {
             foreach (var name in declared.Keys)
             {
-                if (obj.Has(name)) Evaluate((JObject)declared[name], obj[name], Child(pointer, name), errors);
+                if (obj.Has(name)) Evaluate(JsonCast.As<JObject>(declared[name]), obj[name], Child(pointer, name), errors);
             }
         }
         if (schemaObject.Get("additionalProperties") is bool allowExtra && !allowExtra)

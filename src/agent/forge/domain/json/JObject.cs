@@ -8,15 +8,15 @@ sealed class JObject
 {
     public readonly List<string> Keys = new();
     public readonly List<string> Duplicates = new();
-    readonly Dictionary<string, object> values = new(StringComparer.Ordinal);
+    readonly Dictionary<string, object?> values = new(StringComparer.Ordinal);
 
     public int Count => Keys.Count;
     public bool Has(string name) => values.ContainsKey(name);
-    public object Get(string name) => values.TryGetValue(name, out var value) ? value : null;
-    public object this[string name] => values[name];
+    public object? Get(string name) => values.TryGetValue(name, out var value) ? value : null;
+    public object? this[string name] => values[name];
 
     // From the parser: a repeated name is recorded.
-    public void Add(string name, object value)
+    public void Add(string name, object? value)
     {
         if (values.ContainsKey(name)) Duplicates.Add(name);
         else Keys.Add(name);
@@ -24,14 +24,14 @@ sealed class JObject
     }
 
     // From the engine: assignment, as a Python dict does it. Never records a duplicate.
-    public void Set(string name, object value)
+    public void Set(string name, object? value)
     {
         if (!values.ContainsKey(name)) Keys.Add(name);
         values[name] = value;
     }
 
-    public IEnumerable<KeyValuePair<string, object>> Items =>
-        Keys.Select(key => new KeyValuePair<string, object>(key, values[key]));
+    public IEnumerable<KeyValuePair<string, object?>> Items =>
+        Keys.Select(key => new KeyValuePair<string, object?>(key, values[key]));
 
     public JObject Copy()
     {

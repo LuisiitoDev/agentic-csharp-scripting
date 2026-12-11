@@ -6,9 +6,9 @@ using System.Text.Json.Nodes;
 
 static class OutputParsing
 {
-    public static string AsString(JsonNode node) => node is JsonValue value && value.TryGetValue(out string text) ? text : null;
+    public static string? AsString(JsonNode? node) => node is JsonValue value && value.TryGetValue(out string? text) ? text : null;
 
-    public static JsonObject ParseObject(string line)
+    public static JsonObject? ParseObject(string line)
     {
         try
         {

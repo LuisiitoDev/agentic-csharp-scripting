@@ -2,7 +2,7 @@
 #:include core/**/*.cs
 #:include backends/**/*.cs
 #:property PublishAot=false
-#:property Nullable=disable
+#:property Nullable=enable
 // Host: .NET 10 file-based app (SDK 10.0.300+). Run: dotnet run --file src/agent/run_agent.cs
 //
 // C# port of the runner that starts an agent CLI inside AWF (the Agentic Workflow Firewall) and writes its final
@@ -46,7 +46,7 @@ int Fail(string message)
 }
 
 // Stand-in for Python's shutil.which.
-string Which(string name)
+string? Which(string name)
 {
     var dirs = (Environment.GetEnvironmentVariable("PATH") ?? "")
         .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries);
@@ -73,7 +73,7 @@ string ShellQuote(string value)
 // An MCP config is one object, {"mcpServers": {...}}, whose every server is an object with a command.
 bool IsMcpConfig(string text)
 {
-    JsonNode root;
+    JsonNode? root;
     try
     {
         root = JsonNode.Parse(text);
@@ -150,7 +150,7 @@ string FirewallSummary(string accessLog)
 
 int Run(Dictionary<string, string> sourceEnv)
 {
-    var backend = AgentRegistry.Resolve(sourceEnv.GetValueOrDefault("AGENT"));
+    var backend = AgentRegistry.Resolve(sourceEnv.GetValueOrDefault("AGENT") ?? "");
     // The input value is never echoed: a newline in it could inject workflow commands.
     if (backend is null) return Fail("bad agent");
 
@@ -225,7 +225,8 @@ int Run(Dictionary<string, string> sourceEnv)
         "--", "bash", script,
     ];
 
-    string stdout, stderr, resultText;
+    string stdout, stderr;
+    string? resultText;
     int exitCode;
     try
     {

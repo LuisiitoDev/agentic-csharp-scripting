@@ -26,9 +26,9 @@ static class Providers
         return name.Length == 0 ? DefaultName : name;
     }
 
-    public static IAgentRuntime RuntimeFor(string name) => Runtimes.TryGetValue(name, out var make) ? make() : null;
+    public static IAgentRuntime? RuntimeFor(string name) => Runtimes.TryGetValue(name, out var make) ? make() : null;
 
-    public static IModelCatalog CatalogFor(string name) => Catalogs.TryGetValue(name, out var make) ? make() : null;
+    public static IModelCatalog? CatalogFor(string name) => Catalogs.TryGetValue(name, out var make) ? make() : null;
 
     public static string UnknownMessage(string name) =>
         $"::error::unknown FORGE_PROVIDER {PyCompat.Repr(name)}; expected {string.Join(" or ", Runtimes.Keys.Order())}\n";

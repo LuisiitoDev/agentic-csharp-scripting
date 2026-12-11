@@ -10,7 +10,7 @@ static class AgentRegistry
     private static readonly AgentBackend[] Backends = [new ClaudeBackend(), new CodexBackend()];
 
     // Unset or empty selects the default. Matching is exact. Returns null for an unknown name.
-    public static AgentBackend Resolve(string name)
+    public static AgentBackend? Resolve(string name)
     {
         var wanted = string.IsNullOrEmpty(name) ? DefaultAgent : name;
         return Backends.FirstOrDefault(b => b.Name == wanted);

@@ -64,7 +64,7 @@ No method or constructor takes more than four parameters. When an input has more
 | `application/usecases/` | The use cases: `FetchRequest`, `CollectChanges`, `Deliver`, and the `*UseCase` classes for configure, choose-model, build-prompt, validate-changes and seal-memory. Use cases never see a command, a flag, or a field of a host's JSON. | domain, ports, `application/` (shared) |
 | `infrastructure/process/` | `IProcessRunner`, `ProcessResult` and `ProcessRunner`, one file each. Runs commands without a shell. | domain |
 | `infrastructure/git/` | `GitCliRepository` (implements `IRepository`): git's commands, `a/`/`b/` naming and NUL-separated output. | application, `process/` |
-| `infrastructure/github/` | `GitHubCliHost` (implements `IChangeHost`): the GitHub commands, field lists and JSON shape. | application, `process/` |
+| `infrastructure/github/` | `GitHubHost` (implements `IChangeHost`) over the Octokit REST client: the requests, paging and JSON shape. Reads `GH_TOKEN` and `GITHUB_API_URL` (default `https://api.github.com`, so GitHub Enterprise Server works too). | application, Octokit |
 | `infrastructure/claude/` | `ClaudeAgentRuntime` (implements `IAgentRuntime`), `ClaudeModelCatalog` (implements `IModelCatalog`), and `McpServers` (with `McpServer`, `McpLaunch`): the MCP servers and the tools each capability grants. The only files that name Claude tools, hosts, models or MCP servers. | application |
 | `infrastructure/codex/` | `CodexAgentRuntime` (refuses every role) and `CodexModelCatalog` (implements `IModelCatalog`; ids not yet set). The only files that name Codex. | domain, application |
 | `infrastructure/providers/` | `Providers`: the `FORGE_PROVIDER` names mapped to their runtime and catalog. The only file that lists providers. | application, `claude/`, `codex/` |
@@ -79,8 +79,8 @@ Library-only Python modules (`guard.py`, `result_block.py`, `contract.py`) have 
 ## Verification
 
 The repository has no test project. Behaviour is checked with a golden-output harness that lives outside the repository.
-It runs 115 cases, each in its own work directory, under `env -i` with a fixed `PATH` and stub `gh`, `npm`, `claude` and
-`codex` binaries. The cases cover the usage and error paths of every entry point, each role of `configure_agent`,
+It runs each case in its own work directory, under `env -i` with a fixed `PATH` and stub `npm`, `claude` and `codex`
+binaries. GitHub calls go to a local mock REST server, selected with `GITHUB_API_URL`. The cases cover the usage and error paths of every entry point, each role of `configure_agent`,
 `build_prompt` and `validate_changes`, `choose_model` with and without a result file, `collect_changes` on a pair of
 directories, `fetch_request`, and `deliver`'s refusal and publishing paths against a local bare repository.
 

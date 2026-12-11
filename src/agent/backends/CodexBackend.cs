@@ -34,11 +34,11 @@ sealed class CodexBackend : AgentBackend
         "-m", env["MODEL"], "-o", resultFile, "-",
     ];
 
-    public override RunOutcome Parse(string stdout, string resultText, int exitCode) =>
+    public override RunOutcome Parse(string stdout, string? resultText, int exitCode) =>
         ParseCodex(stdout, resultText, exitCode);
 
     // Codex: a `turn.failed` event or a non-zero exit means failure. Success needs the -o file, which holds the last message.
-    private static RunOutcome ParseCodex(string stdout, string resultText, int exitCode)
+    private static RunOutcome ParseCodex(string stdout, string? resultText, int exitCode)
     {
         bool turnFailed = false;
         foreach (var line in stdout.Split('\n'))
@@ -55,7 +55,7 @@ sealed class CodexBackend : AgentBackend
         {
             Found = true,
             IsError = turnFailed,
-            Text = turnFailed ? "" : resultText,
+            Text = turnFailed ? "" : resultText ?? "",
         };
         outcome.Summary = new()
         {

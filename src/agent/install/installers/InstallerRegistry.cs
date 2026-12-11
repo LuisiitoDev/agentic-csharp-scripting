@@ -16,7 +16,7 @@ static class InstallerRegistry
     public static IEnumerable<string> Names => Installers.Select(i => i.Name);
 
     // Unset or empty selects the default. Matching is exact. Returns null for an unknown name.
-    public static AgentInstaller Resolve(string name)
+    public static AgentInstaller? Resolve(string name)
     {
         var wanted = string.IsNullOrEmpty(name) ? DefaultAgent : name;
         return Installers.FirstOrDefault(i => i.Name == wanted);

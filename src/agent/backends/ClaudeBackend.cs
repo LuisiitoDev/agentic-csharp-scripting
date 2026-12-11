@@ -24,7 +24,7 @@ sealed class ClaudeBackend : AgentBackend
             ["DISALLOWED_TOOLS"] = "WebFetch,WebSearch",
         };
 
-    public override string Validate(Dictionary<string, string> env) =>
+    public override string? Validate(Dictionary<string, string> env) =>
         NumericRegex.IsMatch(env["MAX_TURNS"]) ? null : "bad max-turns";
 
     public override List<string> EnvLines(Dictionary<string, string> env) =>
@@ -49,12 +49,12 @@ sealed class ClaudeBackend : AgentBackend
         "--strict-mcp-config",
     ];
 
-    public override RunOutcome Parse(string stdout, string resultText, int exitCode) => ParseClaude(stdout);
+    public override RunOutcome Parse(string stdout, string? resultText, int exitCode) => ParseClaude(stdout);
 
     // Claude: awf prints its own banner on stdout. The last JSON object of type `result` is what claude wrote.
-    private static JsonObject ResultLine(string stdout)
+    private static JsonObject? ResultLine(string stdout)
     {
-        JsonObject found = null;
+        JsonObject? found = null;
         foreach (var line in stdout.Split('\n'))
         {
             if (!line.StartsWith('{')) continue;

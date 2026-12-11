@@ -2,7 +2,7 @@
 #:include core/**/*.cs
 #:include installers/**/*.cs
 #:property PublishAot=false
-#:property Nullable=disable
+#:property Nullable=enable
 // Host: .NET 10 file-based app (SDK 10.0.300+). Run: dotnet run --file src/agent/install/install_agent.cs
 //
 // Installs the agent CLI named by AGENT with that agent's installer strategy. Called by the composite action
@@ -29,7 +29,7 @@ int Fail(string message)
 }
 
 // Stand-in for Python's shutil.which.
-string Which(string name)
+string? Which(string name)
 {
     var dirs = (Environment.GetEnvironmentVariable("PATH") ?? "")
         .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries);
