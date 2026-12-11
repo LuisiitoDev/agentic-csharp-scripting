@@ -1,0 +1,16 @@
+{
+  "name": "@luisiitodev/forgetron-activity",
+  "version": "0.1.0",
+  "description": "Forgetron agent activity page: topology map of the forge engine, with sample run data",
+  "files": [
+    "index.html"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LuisiitoDev/agentic-csharp-scripting.git",
+    "directory": "activity"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  }
+}
